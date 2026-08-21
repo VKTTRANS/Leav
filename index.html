@@ -111,6 +111,12 @@
           document.body.innerHTML = `<div style="text-align:center; padding:50px; color:white; font-family:'Prompt';"><h2><i class="fa-solid fa-triangle-exclamation"></i> เซสชันไม่ถูกต้อง</h2><br><a href="login.html" style="background:#10b981; color:white; padding:10px 20px; text-decoration:none; border-radius:50px;">ล็อกอินใหม่</a></div>`;
           return;
         }
+                
+        if (localStorage.getItem('userRole') === 'admin') {
+            window.location.replace('admin.html');
+            return;
+        }
+
         injectMobileStyles(); injectCaptureTemplate(); createModalOnTheFly(); initCustomSelects(); injectFlatpickr();
         initializePage(); setupEventListeners();
       });
