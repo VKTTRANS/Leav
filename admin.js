@@ -14,10 +14,16 @@ function handleLogout() {
 }
 
 async function initAdminApp() {
-    if (!localStorage.getItem('sessionToken')) { 
-        document.body.innerHTML = `<div style="text-align: center; padding: 40px; color: white;"><h2>เข้าถึงไม่ได้</h2><a href="login.html" style="background-color: #10b981; color: white; padding: 10px 20px; border-radius:8px; text-decoration:none;">ไปที่หน้าล็อกอิน</a></div>`; 
-        return; 
-    }
+         if (!localStorage.getItem('sessionToken')) { 
+             document.body.innerHTML = `<div style="text-align: center; padding: 40px; color: white;"><h2>เข้าถึงไม่ได้</h2><a href="login.html" style="background-color: #10b981; color: white; padding: 10px 20px; border-radius:8px; text-decoration:none;">ไปที่หน้าล็อกอิน</a></div>`; 
+             return; 
+         }
+         
+         // เพิ่มการป้องกัน ถ้าไม่ใช่ admin ให้เด้งกลับหน้า index ทันที
+         if (localStorage.getItem('userRole') !== 'admin') {
+             window.location.replace('index.html');
+             return;
+         }
     
     document.querySelector('.container').style.display = 'block';
     
