@@ -88,13 +88,13 @@ body {
     backdrop-filter: blur(12px);
     border: 1px solid var(--glass-border);
     border-radius: 16px;
-    padding: 15px 25px; /* แก้ไข: ลด Padding เพื่อไม่ให้บวม */
+    padding: 15px 25px; 
     margin-bottom: 30px;
     box-shadow: var(--glass-shadow);
 }
 
 .header h1 {
-    margin: 0; /* แก้ไข: ลบ Margin ส่วนเกิน */
+    margin: 0; 
     font-size: 1.5rem;
     font-weight: 700;
     display: flex;
@@ -157,7 +157,6 @@ body {
     border-color: var(--primary);
 }
 
-/* ปุ่มออกจากระบบ (สำหรับหน้า Admin ที่ต้องการให้เป็นปุ่มยาว) */
 .logout-btn {
     background: rgba(239, 68, 68, 0.1);
     color: var(--danger);
@@ -179,7 +178,6 @@ body {
     box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
 }
 
-/* ไอคอนออกจากระบบ (สำหรับหน้า User) */
 a.logout-btn.action-btn-icon {
     padding: 0;
     border-radius: 50%;
@@ -444,7 +442,7 @@ input:focus, textarea:focus, select:focus {
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
     border-radius: 16px;
-    overflow-x: auto; /* แก้ไข: ทำให้ตารางเลื่อนซ้ายขวาได้ */
+    overflow-x: auto; 
 }
 
 table {
@@ -453,7 +451,7 @@ table {
 }
 
 #history-table {
-    min-width: 100%; /* แก้ไข: บังคับความกว้างขั้นต่ำของตารางประวัติ */
+    min-width: 100%; 
 }
 
 th {
@@ -468,7 +466,7 @@ th {
 td {
     padding: 15px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    vertical-align: middle; /* แก้ไข: ให้อยู่กึ่งกลางแนวตั้ง */
+    vertical-align: middle; 
     color: var(--text-main);
 }
 
@@ -490,7 +488,7 @@ tr:last-child td {
 .status-pill {
     padding: 3px 8px;
     border-radius: 50px;
-    font-size: 0.7rem; /* เล็กลง */
+    font-size: 0.7rem; 
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0;
@@ -701,4 +699,60 @@ div:where(.swal2-container) div:where(.swal2-popup) {
 input[type="date"]:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+/* --- Toggle Switch UI --- */
+.switch-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+.switch-label {
+    color: white;
+    font-size: 0.95rem;
+    margin: 0;
+}
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+}
+.switch input { 
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--glass-border);
+    transition: .3s;
+    border-radius: 24px;
+}
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: var(--text-muted);
+    transition: .3s;
+    border-radius: 50%;
+}
+input:checked + .slider {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+input:checked + .slider:before {
+    transform: translateX(20px);
+    background-color: white;
 }

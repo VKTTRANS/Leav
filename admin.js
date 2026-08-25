@@ -9,21 +9,20 @@ let currentManageYear = null;
 
 function handleLogout() { 
     localStorage.removeItem('sessionToken'); 
-    localStorage.removeItem('userRole'); // <--- เพิ่มบรรทัดนี้
+    localStorage.removeItem('userRole'); 
     window.location.href = "login.html"; 
 }
 
 async function initAdminApp() {
-         if (!localStorage.getItem('sessionToken')) { 
-             document.body.innerHTML = `<div style="text-align: center; padding: 40px; color: white;"><h2>เข้าถึงไม่ได้</h2><a href="login.html" style="background-color: #10b981; color: white; padding: 10px 20px; border-radius:8px; text-decoration:none;">ไปที่หน้าล็อกอิน</a></div>`; 
-             return; 
-         }
-         
-         // เพิ่มการป้องกัน ถ้าไม่ใช่ admin ให้เด้งกลับหน้า index ทันที
-         if (localStorage.getItem('userRole') !== 'admin') {
-             window.location.replace('index.html');
-             return;
-         }
+    if (!localStorage.getItem('sessionToken')) { 
+        document.body.innerHTML = `<div style="text-align: center; padding: 40px; color: white;"><h2>เข้าถึงไม่ได้</h2><a href="login.html" style="background-color: #10b981; color: white; padding: 10px 20px; border-radius:8px; text-decoration:none;">ไปที่หน้าล็อกอิน</a></div>`; 
+        return; 
+    }
+    
+    if (localStorage.getItem('userRole') !== 'admin') {
+        window.location.replace('index.html');
+        return;
+    }
     
     document.querySelector('.container').style.display = 'block';
     
@@ -630,12 +629,35 @@ function openUserModal(user = null) {
           genderField = modal.querySelector("#user-gender"), 
           isAdminField = modal.querySelector("#user-isAdmin"), 
           vacationQuotaField = modal.querySelector("#user-vacationQuota"), 
-          personalLeaveDeductQuotaField = modal.querySelector("#user-personalLeaveDeductQuota"); 
+          personalLeaveDeductQuotaField = modal.querySelector("#user-personalLeaveDeductQuota"),
+          canSwapHolidayField = modal.querySelector("#user-canSwapHoliday"); 
           
     if (user) { 
-        title.innerText = "แก้ไขข้อมูล"; userIdField.value = user.userID; fullNameField.value = user.fullName; nicknameField.value = user.nickname || ""; usernameField.value = user.username; usernameField.disabled = true; genderField.value = user.gender; isAdminField.checked = user.isAdmin; vacationQuotaField.value = user.vacationQuota; personalLeaveDeductQuotaField.value = user.personalLeaveDeductQuota; passwordField.value = ""; 
+        title.innerText = "แก้ไขข้อมูล"; 
+        userIdField.value = user.userID; 
+        fullNameField.value = user.fullName; 
+        nicknameField.value = user.nickname || ""; 
+        usernameField.value = user.username; 
+        usernameField.disabled = true; 
+        genderField.value = user.gender; 
+        isAdminField.checked = user.isAdmin; 
+        vacationQuotaField.value = user.vacationQuota; 
+        personalLeaveDeductQuotaField.value = user.personalLeaveDeductQuota; 
+        passwordField.value = ""; 
+        canSwapHolidayField.checked = user.canSwapHoliday === true || String(user.canSwapHoliday).toUpperCase() === "TRUE";
     } else { 
-        title.innerText = "เพิ่มผู้ใช้"; userIdField.value = ""; fullNameField.value = ""; nicknameField.value = ""; usernameField.value = ""; usernameField.disabled = false; passwordField.value = ""; genderField.value = "ชาย"; isAdminField.checked = false; vacationQuotaField.value = "6"; personalLeaveDeductQuotaField.value = "30"; 
+        title.innerText = "เพิ่มผู้ใช้"; 
+        userIdField.value = ""; 
+        fullNameField.value = ""; 
+        nicknameField.value = ""; 
+        usernameField.value = ""; 
+        usernameField.disabled = false; 
+        passwordField.value = ""; 
+        genderField.value = "ชาย"; 
+        isAdminField.checked = false; 
+        vacationQuotaField.value = "6"; 
+        personalLeaveDeductQuotaField.value = "30"; 
+        canSwapHolidayField.checked = false;
     } 
 }
 
@@ -653,7 +675,8 @@ async function saveUser() {
         gender: document.getElementById("user-gender").value, 
         isAdmin: document.getElementById("user-isAdmin").checked, 
         vacationQuota: document.getElementById("user-vacationQuota").value, 
-        personalLeaveDeductQuota: document.getElementById("user-personalLeaveDeductQuota").value 
+        personalLeaveDeductQuota: document.getElementById("user-personalLeaveDeductQuota").value,
+        canSwapHoliday: document.getElementById("user-canSwapHoliday").checked 
     }; 
     
     if (!userData.fullName || !userData.username) { Swal.fire('','ข้อมูลไม่ครบ','warning'); return } 
