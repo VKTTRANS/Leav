@@ -4,7 +4,7 @@ let myHistoryData = [];
 
 function handleLogout() {
     localStorage.removeItem('sessionToken');
-    localStorage.removeItem('userRole'); // <--- เพิ่มบรรทัดนี้
+    localStorage.removeItem('userRole');
     window.location.href = "login.html";
 }
 
@@ -15,6 +15,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 <h2><i class="fa-solid fa-triangle-exclamation"></i> เซสชันไม่ถูกต้อง</h2><br>
                 <a href="login.html" style="background:#10b981; color:white; padding:10px 20px; text-decoration:none; border-radius:50px;">ล็อกอินใหม่</a>
             </div>`;
+        return;
+    }
+    
+    if (localStorage.getItem('userRole') === 'admin') {
+        window.location.replace('admin.html');
         return;
     }
     
@@ -193,6 +198,10 @@ async function initializePage() {
                 });
             }
             locSelect.dispatchEvent(new Event('change'));
+
+            // แสดงเงื่อนไขการลาเมื่อโหลดหน้าเสร็จ
+            showLeaveRules();
+
         } else {
             localStorage.removeItem('sessionToken');
             document.body.innerHTML = `
@@ -723,4 +732,38 @@ async function changePassword() {
     } catch (e) {
         Swal.fire('Error', e.message, 'error');
     }
+}
+
+// ฟังก์ชันสำหรับแสดงเงื่อนไขและระเบียบการลา
+function showLeaveRules(forceShow = false) {
+    if (!forceShow && sessionStorage.getItem('leaveRulesRead')) return;
+
+    const rulesHTML = `
+        <div style="text-align: left; font-size: 0.95em; line-height: 1.6; color: #cbd5e1; font-family: 'Prompt', sans-serif;">
+            <p style="margin-top:0;"><strong style="color: #fde047;">การลาป่วย :</strong> จะต้องแจ้งให้ผู้บังคับบัญชาทราบก่อนเวลา 10.00 น. ของวันที่ลานั้นและ จะต้องเขียนใบลาวันแรกที่กลับเข้ามาทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไปไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตามต้องมีใบรับรองของแพทย์</p>
+            <p><strong style="color: #fde047;">การลากิจ :</strong> จะต้องแจ้งให้ผู้บังคับบัญชาทราบล่วงหน้าก่อนอย่างน้อย 2 วันทำการและต้องได้รับการอนุมัติก่อนจึงจะหยุดงานได้</p>
+            <ol style="margin-top: 5px; padding-left: 20px;">
+                <li>การลาจะลาได้ตามระเบียบข้อบังคับของห้างฯ เท่านั้น</li>
+                <li>โปรดระบุเหตุผลที่ขอลาให้ชัดเจนว่ามีธุรกิจเป็นเรื่องอะไร จำเป็นมากน้อยเพียงใด</li>
+                <li>การลาหยุดพักผ่อนประจำปีต้องลาล่วงหน้าอย่างน้อย 3 วัน และได้รับอนุมัติแล้วจึงหยุดได้</li>
+            </ol>
+            <div style="color: #fca5a5; background: rgba(239, 68, 68, 0.1); padding: 12px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3); margin-top: 15px;">
+                <strong>หมายเหตุ :</strong> การลาจะมีผลสมบูรณ์ ต่อเมื่อได้รับการอนุมัติจากผู้บังคับบัญชา หากไม่เขียนนำส่งจะถูกหัก 1,000 บาท/วัน และเมื่อเขียนเสร็จให้นำส่งคืนฝ่ายบุคคลเพื่อใช้เขียนครั้งต่อไป
+            </div>
+        </div>
+    `;
+
+    Swal.fire({
+        title: '<i class="fa-solid fa-circle-info" style="color:#10b981;"></i> เงื่อนไขและระเบียบการลา',
+        html: rulesHTML,
+        confirmButtonText: 'รับทราบและเข้าใจ',
+        confirmButtonColor: '#10b981',
+        width: '650px',
+        background: '#1e293b',
+        color: '#f1f5f9',
+        allowOutsideClick: false,
+        allowEscapeKey: false
+    }).then(() => {
+        sessionStorage.setItem('leaveRulesRead', 'true'); 
+    });
 }
