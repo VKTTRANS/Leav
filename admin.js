@@ -26,15 +26,12 @@ async function initAdminApp() {
     
     document.querySelector('.container').style.display = 'block';
     
-    // Tab Navigation
     document.querySelectorAll(".tab-button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
     
-    // Pending Requests Tab
     document.getElementById("select-all")?.addEventListener("change", toggleSelectAll); 
     document.getElementById("approve-btn")?.addEventListener('click', () => processSelected('approve')); 
     document.getElementById("reject-btn")?.addEventListener('click', () => processSelected('reject'));
     
-    // Summary Reports Tab
     populateReportYears(); 
     document.getElementById("report-year-select")?.addEventListener("change", loadSummaryReport); 
     document.getElementById("summary-search-input")?.addEventListener("keyup", filterSummaryTable); 
@@ -42,7 +39,6 @@ async function initAdminApp() {
     document.getElementById("summary-prev-btn")?.addEventListener("click", () => renderSummaryPage(summaryCurrentPage - 1)); 
     document.getElementById("summary-next-btn")?.addEventListener("click", () => renderSummaryPage(summaryCurrentPage + 1));
     
-    // History Filters
     document.querySelectorAll(".quick-filter-controls button").forEach(b => {
         b.addEventListener("click", function() { 
             const p = this.dataset.period; 
@@ -54,7 +50,6 @@ async function initAdminApp() {
     document.getElementById("prev-btn")?.addEventListener("click", () => loadHistoryPage(historyCurrentPage - 1)); 
     document.getElementById("next-btn")?.addEventListener("click", () => loadHistoryPage(historyCurrentPage + 1));
     
-    // Users Tab
     document.getElementById("add-user-btn")?.addEventListener('click', () => openUserModal()); 
     document.getElementById("sync-btn")?.addEventListener('click', handleSyncHR); 
     document.getElementById("user-search-input")?.addEventListener("keyup", filterUsersTable); 
@@ -62,16 +57,16 @@ async function initAdminApp() {
     document.getElementById("users-prev-btn")?.addEventListener("click", () => renderUsersTable(usersCurrentPage - 1)); 
     document.getElementById("users-next-btn")?.addEventListener("click", () => renderUsersTable(usersCurrentPage + 1));
     
-    // Settings Tab
     document.getElementById('export-excel-btn')?.addEventListener('click', handleExportExcel); 
     document.getElementById("reset-btn")?.addEventListener('click', confirmReset); 
     document.getElementById("btn-save-holiday")?.addEventListener('click', saveHolidayLogic); 
     document.getElementById("btn-cancel-edit")?.addEventListener('click', resetHolidayForm);
     
-    // User Modal
     document.querySelector("#user-modal .close-btn")?.addEventListener('click', closeUserModal); 
     document.getElementById("modal-cancel-btn")?.addEventListener('click', closeUserModal); 
     document.getElementById("modal-save-btn")?.addEventListener('click', saveUser);
+    
+    document.getElementById("save-base-saturday-btn")?.addEventListener('click', saveBaseSaturday);
     
     populateYearSelect(); 
     showTab("pending");
@@ -95,7 +90,10 @@ function showTab(tabName) {
     if (tabName === "pending" && tabToShow.dataset.loaded !== 'true') loadPendingRequests(); 
     if (tabName === "users" && !tabToShow.dataset.loaded) loadUsers(); 
     if (tabName === "reports" && !tabToShow.dataset.loaded) { loadSummaryReport(); quickSearch('week', document.querySelector(".quick-filter-controls button[data-period='week']")); } 
-    if (tabName === "settings") loadHolidayYears();
+    if (tabName === "settings") {
+        loadHolidayYears();
+        loadBaseSaturday();
+    }
     
     if(tabToShow) tabToShow.dataset.loaded = 'true';
 }
@@ -155,6 +153,29 @@ async function loadHolidayYears() {
         } 
         grid.appendChild(addBtn); 
     } catch(e) {}
+}
+
+async function loadBaseSaturday() {
+    try {
+        const res = await apiCall('getInitialAdminData');
+        if (res.success && res.data.baseSaturdayOff) {
+            document.getElementById('base-saturday-input').value = res.data.baseSaturdayOff;
+        }
+    } catch (e) {}
+}
+
+async function saveBaseSaturday() {
+    const dateStr = document.getElementById('base-saturday-input').value;
+    if (!dateStr) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกวันที่ก่อน', 'warning');
+    
+    Swal.fire({ title: 'กำลังบันทึก...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    try {
+        const res = await apiCall('updateBaseSaturdayOff', { dateStr: dateStr });
+        if (res.success) Swal.fire('สำเร็จ', 'อัปเดตวันเสาร์หยุดตั้งต้นเรียบร้อยแล้ว', 'success');
+        else Swal.fire('ผิดพลาด', res.message, 'error');
+    } catch (e) {
+        Swal.fire('Error', e.message, 'error');
+    }
 }
 
 function openHolidayModal(year) { 
@@ -630,7 +651,8 @@ function openUserModal(user = null) {
           isAdminField = modal.querySelector("#user-isAdmin"), 
           vacationQuotaField = modal.querySelector("#user-vacationQuota"), 
           personalLeaveDeductQuotaField = modal.querySelector("#user-personalLeaveDeductQuota"),
-          canSwapHolidayField = modal.querySelector("#user-canSwapHoliday"); 
+          canSwapHolidayField = modal.querySelector("#user-canSwapHoliday"),
+          isAltSatUserField = modal.querySelector("#user-isAltSat"); 
           
     if (user) { 
         title.innerText = "แก้ไขข้อมูล"; 
@@ -644,7 +666,8 @@ function openUserModal(user = null) {
         vacationQuotaField.value = user.vacationQuota; 
         personalLeaveDeductQuotaField.value = user.personalLeaveDeductQuota; 
         passwordField.value = ""; 
-        canSwapHolidayField.checked = user.canSwapHoliday === true || String(user.canSwapHoliday).toUpperCase() === "TRUE";
+        canSwapHolidayField.checked = user.canSwapHoliday;
+        isAltSatUserField.checked = user.isAltSatUser;
     } else { 
         title.innerText = "เพิ่มผู้ใช้"; 
         userIdField.value = ""; 
@@ -658,6 +681,7 @@ function openUserModal(user = null) {
         vacationQuotaField.value = "6"; 
         personalLeaveDeductQuotaField.value = "30"; 
         canSwapHolidayField.checked = false;
+        isAltSatUserField.checked = false;
     } 
 }
 
@@ -676,7 +700,8 @@ async function saveUser() {
         isAdmin: document.getElementById("user-isAdmin").checked, 
         vacationQuota: document.getElementById("user-vacationQuota").value, 
         personalLeaveDeductQuota: document.getElementById("user-personalLeaveDeductQuota").value,
-        canSwapHoliday: document.getElementById("user-canSwapHoliday").checked 
+        canSwapHoliday: document.getElementById("user-canSwapHoliday").checked,
+        isAltSatUser: document.getElementById("user-isAltSat").checked
     }; 
     
     if (!userData.fullName || !userData.username) { Swal.fire('','ข้อมูลไม่ครบ','warning'); return } 

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html>
-  <head>
+<head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VKT & TRANSPORT - Leave System</title>
@@ -10,65 +10,77 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <style>
-      /* --- ปรับแต่งตารางเพื่อไม่ให้ต้องเลื่อนซ้าย-ขวา --- */
-      #history-table th, #history-table td {
-          padding: 8px 5px; 
-          font-size: 0.8rem; 
-          white-space: nowrap;
-      }
-      #history-table td[data-label="ประเภท"] {
-          font-size: 0.85rem;
-          white-space: normal; 
-          min-width: 80px;
-      }
-      .reason-truncate {
-          max-width: 120px; 
-          display: inline-block;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis; 
-          vertical-align: middle;
-      }
-      .action-column {
-          gap: 4px; 
-      }
-      .btn-action {
-          padding: 5px 8px; 
-          font-size: 0.8rem;
-      }
-      .status-pill {
-          font-size: 0.65rem;
-          padding: 2px 6px;
-      }
-      
-      /* --- UI สำหรับการสลับวันหยุด --- */
-      #swap-info-container {
-          display: none; 
-          margin-top: 15px; 
-          padding: 15px; 
-          background: rgba(59, 130, 246, 0.1); 
-          border: 1px dashed rgba(59, 130, 246, 0.4); 
-          border-radius: 12px;
-      }
-      .danger-input {
-          width: 100% !important;
-          background: rgba(0,0,0,0.3) !important;
-          border: 1px solid #ef4444 !important;
-          color: white !important;
-          padding: 12px 15px !important;
-          border-radius: 8px !important;
-          margin-top: 8px !important;
-          font-family: 'Prompt', sans-serif !important;
-      }
-      .danger-input:focus {
-          border-color: #fca5a5 !important;
-          box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
-      }
-    </style>
-  </head>
-  <body>
+        /* --- ปรับแต่งตารางเพื่อไม่ให้ต้องเลื่อนซ้าย-ขวา --- */
+        #history-table th, 
+        #history-table td {
+            padding: 8px 5px; 
+            font-size: 0.8rem; 
+            white-space: nowrap;
+        }
 
-    <div class="speed-bg"><div class="streak"></div><div class="streak"></div><div class="streak"></div></div>
+        #history-table td[data-label="ประเภท"] {
+            font-size: 0.85rem;
+            white-space: normal; 
+            min-width: 80px;
+        }
+
+        .reason-truncate {
+            max-width: 120px; 
+            display: inline-block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis; 
+            vertical-align: middle;
+        }
+
+        .action-column {
+            gap: 4px; 
+        }
+
+        .btn-action {
+            padding: 5px 8px; 
+            font-size: 0.8rem;
+        }
+
+        .status-pill {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+        }
+        
+        /* --- UI สำหรับการสลับวันหยุด --- */
+        #swap-info-container {
+            display: none; 
+            margin-top: 15px; 
+            padding: 15px; 
+            background: rgba(59, 130, 246, 0.1); 
+            border: 1px dashed rgba(59, 130, 246, 0.4); 
+            border-radius: 12px;
+        }
+
+        .danger-input {
+            width: 100% !important;
+            background: rgba(0,0,0,0.3) !important;
+            border: 1px solid #ef4444 !important;
+            color: white !important;
+            padding: 12px 15px !important;
+            border-radius: 8px !important;
+            margin-top: 8px !important;
+            font-family: 'Prompt', sans-serif !important;
+        }
+
+        .danger-input:focus {
+            border-color: #fca5a5 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="speed-bg">
+        <div class="streak"></div>
+        <div class="streak"></div>
+        <div class="streak"></div>
+    </div>
 
     <div id="capture-frame">
         <div class="pass-header">
@@ -82,97 +94,156 @@
     </div>
 
     <div class="container">
-      <div class="header">
-        <div class="brand-title"><h1>VKT SYSTEM</h1></div>
-        <div class="user-info">
-          <div class="user-text"><i class="fa-solid fa-circle-user"></i> สวัสดี, <strong id="user-fullname">...</strong></div>
-          <div class="user-actions">
-            <a href="#" id="change-password-link" class="action-btn-icon" title="เปลี่ยนรหัสผ่าน"><i class="fa-solid fa-key"></i></a>
-            <a href="javascript:handleLogout()" id="logout-btn" class="logout-btn action-btn-icon" title="ออกจากระบบ"><i class="fa-solid fa-power-off"></i></a>
-          </div>
+        <div class="header">
+            <div class="brand-title">
+                <h1>VKT SYSTEM</h1>
+            </div>
+            <div class="user-info">
+                <div class="user-text">
+                    <i class="fa-solid fa-circle-user"></i> สวัสดี, <strong id="user-fullname">...</strong>
+                </div>
+                <div class="user-actions">
+                    <a href="#" id="change-password-link" class="action-btn-icon" title="เปลี่ยนรหัสผ่าน">
+                        <i class="fa-solid fa-key"></i>
+                    </a>
+                    <a href="javascript:handleLogout()" id="logout-btn" class="logout-btn action-btn-icon" title="ออกจากระบบ">
+                        <i class="fa-solid fa-power-off"></i>
+                    </a>
+                </div>
+            </div>
         </div>
-      </div>
 
-      <div class="section-title"><i class="fa-solid fa-wallet"></i> ยอดวันลาคงเหลือ</div>
-      <div id="balance-container" class="balance-grid"></div>
+        <div class="section-title">
+            <i class="fa-solid fa-wallet"></i> ยอดวันลาคงเหลือ
+        </div>
+        <div id="balance-container" class="balance-grid"></div>
 
-      <div class="glass-panel" style="margin-top: 40px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-              <div class="section-title" style="margin:0;"><i class="fa-solid fa-paper-plane"></i> ยื่นใบลาใหม่</div>
-              <button onclick="showLeaveRules(true)" style="background: rgba(253, 224, 71, 0.15); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.4); padding: 6px 14px; border-radius: 50px; font-size: 0.85em; font-family: 'Prompt'; cursor: pointer; transition: 0.3s;">
-                  <i class="fa-solid fa-book"></i> อ่านเงื่อนไขการลา
-              </button>
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label><i class="fa-solid fa-list-check"></i> ประเภทการลา</label>
-              <select id="leave-type">
-                <option value="ลาพักร้อน">ลาพักร้อน</option>
-                <option value="ลากิจ (ไม่หักเงิน)">ลากิจ (ไม่หักเงิน)</option>
-                <option value="ลากิจ (หักเงิน)">ลากิจ (หักเงิน)</option>
-                <option value="ลาป่วย (ไม่มีใบรับรองแพทย์)">ลาป่วย (ไม่มีใบรับรองแพทย์)</option>
-                <option value="ลาป่วย (มีใบรับรองแพทย์)">ลาป่วย (มีใบรับรองแพทย์)</option>
-              </select>
+        <div class="glass-panel" style="margin-top: 40px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                <div class="section-title" style="margin:0;">
+                    <i class="fa-solid fa-paper-plane"></i> ยื่นใบลาใหม่
+                </div>
+                <button onclick="showLeaveRules(true)" style="background: rgba(253, 224, 71, 0.15); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.4); padding: 6px 14px; border-radius: 50px; font-size: 0.85em; font-family: 'Prompt'; cursor: pointer; transition: 0.3s;">
+                    <i class="fa-solid fa-book"></i> อ่านเงื่อนไขการลา
+                </button>
             </div>
-            <div class="form-group">
-              <label><i class="fa-regular fa-clock"></i> หน่วยการลา</label>
-              <select id="leave-unit">
-                <option value="เต็มวัน">เต็มวัน</option>
-                <option value="ครึ่งวันเช้า">ครึ่งวันเช้า</option>
-                <option value="ครึ่งวันบ่าย">ครึ่งวันบ่าย</option>
-              </select>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-list-check"></i> ประเภทการลา</label>
+                    <select id="leave-type">
+                        <option value="ลาพักร้อน">ลาพักร้อน</option>
+                        <option value="ลากิจ (ไม่หักเงิน)">ลากิจ (ไม่หักเงิน)</option>
+                        <option value="ลากิจ (หักเงิน)">ลากิจ (หักเงิน)</option>
+                        <option value="ลาป่วย (ไม่มีใบรับรองแพทย์)">ลาป่วย (ไม่มีใบรับรองแพทย์)</option>
+                        <option value="ลาป่วย (มีใบรับรองแพทย์)">ลาป่วย (มีใบรับรองแพทย์)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fa-regular fa-clock"></i> หน่วยการลา</label>
+                    <select id="leave-unit">
+                        <option value="เต็มวัน">เต็มวัน</option>
+                        <option value="ครึ่งวันเช้า">ครึ่งวันเช้า</option>
+                        <option value="ครึ่งวันบ่าย">ครึ่งวันบ่าย</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fa-regular fa-calendar"></i> วันที่เริ่ม</label>
+                    <input type="date" id="start-date">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fa-regular fa-calendar-check"></i> ถึงวันที่</label>
+                    <input type="date" id="end-date">
+                </div>
+                
+                <div class="form-group full-width">
+                    <label><i class="fa-solid fa-map-location-dot"></i> สถานที่ปฏิบัติงาน <span style="color:red;">*</span></label>
+                    <select id="user-location">
+                        <option value="">-- กรุณาเลือกสถานที่ --</option>
+                    </select>
+                </div>
             </div>
-            <div class="form-group">
-                <label><i class="fa-regular fa-calendar"></i> วันที่เริ่ม</label><input type="date" id="start-date">
+            
+            <!-- แผงข้อมูลแจ้งเตือนเรื่องการสลับวันหยุด -->
+            <div id="swap-info-container">
+                <div style="color:#93c5fd; font-size:0.95em; font-weight:bold; margin-bottom:5px;">
+                    <i class="fa-solid fa-code-compare"></i> ข้อมูลสิทธิ์สลับวันหยุด
+                </div>
+                <div id="swap-available-text" style="font-size: 0.9em; color: #e2e8f0; line-height: 1.5;"></div>
+                
+                <!-- Date Input สำหรับกรณีต้องชดเชยล่วงหน้า -->
+                <div id="future-swap-wrapper" style="display:none; margin-top:12px;">
+                    <label style="font-size: 0.85em; color: #fca5a5; display: block;">
+                        <i class="fa-regular fa-calendar-plus"></i> เลือกวันที่ที่จะมาทำแทน <span style="color:red;">*</span>
+                    </label>
+                    <input type="date" id="future-swap-input" class="danger-input">
+                </div>
             </div>
-            <div class="form-group">
-                <label><i class="fa-regular fa-calendar-check"></i> ถึงวันที่</label><input type="date" id="end-date">
-            </div>
-            <div class="form-group full-width">
-              <label><i class="fa-solid fa-map-location-dot"></i> สถานที่ปฏิบัติงาน <span style="color:red;">*</span></label>
-              <select id="user-location"><option value="">-- กรุณาเลือกสถานที่ --</option></select>
-            </div>
-          </div>
-          
-          <!-- แผงข้อมูลแจ้งเตือนเรื่องการสลับวันหยุด -->
-          <div id="swap-info-container">
-              <div style="color:#93c5fd; font-size:0.95em; font-weight:bold; margin-bottom:5px;"><i class="fa-solid fa-code-compare"></i> ข้อมูลสิทธิ์สลับวันหยุด</div>
-              <div id="swap-available-text" style="font-size: 0.9em; color: #e2e8f0; line-height: 1.5;"></div>
-              
-              <!-- เปลี่ยนจาก Text เป็น Date Input -->
-              <div id="future-swap-wrapper" style="display:none; margin-top:12px;">
-                  <label style="font-size: 0.85em; color: #fca5a5; display: block;"><i class="fa-regular fa-calendar-plus"></i> เลือกวันที่ที่จะมาทำแทน <span style="color:red;">*</span></label>
-                  <input type="date" id="future-swap-input" class="danger-input">
-              </div>
-          </div>
 
-          <div id="leave-summary"><i class="fa-solid fa-calculator"></i> คำนวณจำนวนวัน: <span id="total-leave-days" style="font-size:1.5em; color:var(--accent);">0</span> วัน</div>
-          <div class="form-group" style="margin-top: 15px;"><label><i class="fa-solid fa-comment-dots"></i> เหตุผล/รายละเอียด</label><textarea id="reason" rows="3" placeholder="ระบุสาเหตุ..."></textarea></div>
-          <button id="submit-btn" class="main-btn"><i class="fa-solid fa-paper-plane"></i> ยืนยันข้อมูล</button>
-      </div>
+            <div id="leave-summary">
+                <i class="fa-solid fa-calculator"></i> คำนวณจำนวนวัน: <span id="total-leave-days" style="font-size:1.5em; color:var(--accent);">0</span> วัน
+            </div>
+            
+            <div class="form-group" style="margin-top: 15px;">
+                <label><i class="fa-solid fa-comment-dots"></i> เหตุผล/รายละเอียด</label>
+                <textarea id="reason" rows="3" placeholder="ระบุสาเหตุ..."></textarea>
+            </div>
+            
+            <button id="submit-btn" class="main-btn">
+                <i class="fa-solid fa-paper-plane"></i> ยืนยันข้อมูล
+            </button>
+        </div>
 
-      <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> ประวัติคำร้องของฉัน</div>
-      <div class="table-wrapper">
-        <table id="history-table">
-          <thead><tr><th>ประเภท</th><th>เริ่ม</th><th>สิ้นสุด</th><th>เหตุผล</th><th>สถานะ</th><th>ดำเนินการ</th></tr></thead>
-          <tbody id="history-tbody"></tbody>
-        </table>
-      </div>
+        <div class="section-title">
+            <i class="fa-solid fa-clock-rotate-left"></i> ประวัติคำร้องของฉัน
+        </div>
+        
+        <div class="table-wrapper">
+            <table id="history-table">
+                <thead>
+                    <tr>
+                        <th>ประเภท</th>
+                        <th>เริ่ม</th>
+                        <th>สิ้นสุด</th>
+                        <th>เหตุผล</th>
+                        <th>สถานะ</th>
+                        <th>ดำเนินการ</th>
+                    </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+            </table>
+        </div>
     </div>
 
+    <!-- Modal เปลี่ยนรหัสผ่าน -->
     <div id="password-modal" class="modal">
-      <div class="modal-content">
-        <div class="modal-header"><h2><i class="fa-solid fa-lock"></i> เปลี่ยนรหัสผ่าน</h2><span class="close-btn" onclick="document.getElementById('password-modal').style.display='none'">&times;</span></div>
-        <div class="modal-body">
-          <div class="form-group"><label>รหัสผ่านเดิม</label><input type="password" id="current-password"></div>
-          <div class="form-group"><label>รหัสผ่านใหม่</label><input type="password" id="new-password"></div>
-          <div class="form-group"><label>ยืนยันรหัสผ่านใหม่</label><input type="password" id="confirm-password"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-lock"></i> เปลี่ยนรหัสผ่าน</h2>
+                <span class="close-btn" onclick="document.getElementById('password-modal').style.display='none'">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>รหัสผ่านเดิม</label>
+                    <input type="password" id="current-password">
+                </div>
+                <div class="form-group">
+                    <label>รหัสผ่านใหม่</label>
+                    <input type="password" id="new-password">
+                </div>
+                <div class="form-group">
+                    <label>ยืนยันรหัสผ่านใหม่</label>
+                    <input type="password" id="confirm-password">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="secondary-btn" onclick="document.getElementById('password-modal').style.display='none'">ยกเลิก</button>
+                <button id="save-password-btn" class="approve-btn">บันทึก</button>
+            </div>
         </div>
-        <div class="modal-footer">
-          <button class="secondary-btn" onclick="document.getElementById('password-modal').style.display='none'">ยกเลิก</button>
-          <button id="save-password-btn" class="approve-btn">บันทึก</button>
-        </div>
-      </div>
     </div>
 
     <script src="api.js"></script>
@@ -185,6 +256,7 @@
         function handleLogout() {
             localStorage.removeItem('sessionToken');
             localStorage.removeItem('userRole'); 
+            sessionStorage.removeItem('leaveRulesRead'); // ล้างค่าการแสดง Popup กฎระเบียบ
             window.location.href = "login.html";
         }
 
@@ -194,7 +266,8 @@
                     <div style="text-align:center; padding:50px; color:white; font-family:'Prompt';">
                         <h2><i class="fa-solid fa-triangle-exclamation"></i> เซสชันไม่ถูกต้อง</h2><br>
                         <a href="login.html" style="background:#10b981; color:white; padding:10px 20px; text-decoration:none; border-radius:50px;">ล็อกอินใหม่</a>
-                    </div>`;
+                    </div>
+                `;
                 return;
             }
             
@@ -213,10 +286,14 @@
         });
 
         function injectCaptureTemplate() {
-            if (document.getElementById('hidden-capture-frame')) return;
+            if (document.getElementById('hidden-capture-frame')) {
+                return;
+            }
+            
             const div = document.createElement('div');
             div.id = 'hidden-capture-frame';
             div.style.cssText = `position: fixed; top: 0; left: -9999px; width: 375px; min-height: 500px; background-color: white; border: 4px solid #10b981; border-radius: 20px; padding: 25px; box-sizing: border-box; font-family: 'Prompt', sans-serif; color: #333; z-index: 1;`;
+            
             div.innerHTML = `
                 <div style="text-align:center; margin-bottom:20px;">
                     <h2 style="color:#10b981; margin:0; font-size:26px; font-weight:800;">VKT LEAVE PASS</h2>
@@ -227,6 +304,7 @@
                 <hr style="border:0; border-top:2px dashed #10b981; margin:20px 0;">
                 <div style="text-align:right; font-size:10px; color:#999;">ออกโดยระบบออนไลน์เมื่อ: <span id="capture-timestamp"></span></div>
             `;
+            
             document.body.appendChild(div);
         }
 
@@ -300,6 +378,7 @@
 
             document.querySelectorAll('.form-group select').forEach(select => {
                 select.style.display = 'none';
+                
                 const fakeInput = document.createElement('div'); 
                 fakeInput.className = 'fake-select';
 
@@ -323,20 +402,26 @@
                     optionsContainer.innerHTML = '';
 
                     Array.from(select.options).forEach(opt => {
-                        if (opt.value === "") return;
+                        if (opt.value === "") {
+                            return;
+                        }
+                        
                         const optDiv = document.createElement('div');
                         optDiv.className = 'cs-option' + (select.value === opt.value ? ' selected' : '');
                         optDiv.innerHTML = `
                             <span>${opt.text}</span>
                             ${select.value === opt.value ? '<i class="fa-solid fa-circle-check"></i>' : ''}
                         `;
+                        
                         optDiv.onclick = () => { 
                             select.value = opt.value; 
                             select.dispatchEvent(new Event('change')); 
                             closeSheet(); 
                         };
+                        
                         optionsContainer.appendChild(optDiv);
                     });
+                    
                     overlay.classList.add('active'); 
                     sheet.classList.add('active');
                 });
@@ -348,9 +433,11 @@
                 const res = await apiCall('getInitialIndexData');
                 if (res.success) {
                     document.querySelector('.container').style.display = 'block';
+                    
                     userDetails = res.data.userDetails;
                     holidayDataMap = res.data.holidays || [];
                     window.annualHolidays = holidayDataMap.map(h => h.date);
+                    window.baseSaturdayOff = res.data.baseSaturdayOff;
 
                     let displayName = userDetails.fullName + (userDetails.nickname ? ` (${userDetails.nickname})` : "");
                     document.getElementById('user-fullname').innerText = displayName;
@@ -362,6 +449,7 @@
                     const locSelect = document.getElementById('user-location');
                     locSelect.innerHTML = ''; 
                     locSelect.add(new Option("-- กรุณาเลือกสถานที่ --", ""));
+                    
                     if (res.data.locations) {
                         res.data.locations.forEach(loc => locSelect.appendChild(new Option(loc, loc)));
                     }
@@ -398,7 +486,10 @@
         }
 
         function createModalOnTheFly() {
-            if (document.getElementById('user-history-detail-modal')) return;
+            if (document.getElementById('user-history-detail-modal')) {
+                return;
+            }
+            
             const modalHTML = `
                 <div id="user-history-detail-modal" class="modal">
                     <div class="modal-content">
@@ -408,16 +499,20 @@
                         </div>
                         <div class="modal-body">
                             <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.05); padding:10px 0;">
-                                <div style="width:110px; font-weight:bold; color:#93c5fd;">ID:</div><div id="uhd-id" style="color:#f1f5f9;"></div>
+                                <div style="width:110px; font-weight:bold; color:#93c5fd;">ID:</div>
+                                <div id="uhd-id" style="color:#f1f5f9;"></div>
                             </div>
                             <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.05); padding:10px 0;">
-                                <div style="width:110px; font-weight:bold; color:#93c5fd;">ประเภท:</div><div id="uhd-type" style="color:#f1f5f9;"></div>
+                                <div style="width:110px; font-weight:bold; color:#93c5fd;">ประเภท:</div>
+                                <div id="uhd-type" style="color:#f1f5f9;"></div>
                             </div>
                             <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.05); padding:10px 0;">
-                                <div style="width:110px; font-weight:bold; color:#93c5fd;">สถานที่:</div><div id="uhd-location" style="color:#f1f5f9;"></div>
+                                <div style="width:110px; font-weight:bold; color:#93c5fd;">สถานที่:</div>
+                                <div id="uhd-location" style="color:#f1f5f9;"></div>
                             </div>
                             <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.05); padding:10px 0;">
-                                <div style="width:110px; font-weight:bold; color:#93c5fd;">ระยะเวลา:</div><div id="uhd-date" style="color:#f1f5f9;"></div>
+                                <div style="width:110px; font-weight:bold; color:#93c5fd;">ระยะเวลา:</div>
+                                <div id="uhd-date" style="color:#f1f5f9;"></div>
                             </div>
                             <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.05); padding:10px 0;">
                                 <div style="width:110px; font-weight:bold; color:#93c5fd;">จำนวนวัน:</div>
@@ -428,33 +523,47 @@
                             </div>
                             <div id="uhd-holiday-zone" style="display:none; background:rgba(239, 68, 68, 0.1); color:#fca5a5; padding:10px; border-radius:8px; border:1px solid rgba(239, 68, 68, 0.2); margin-top:10px;">
                                 <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:5px;">
-                                    <span>วันหยุดรวมคั่น:</span><span id="uhd-hol-count"></span>
+                                    <span>วันหยุดรวมคั่น:</span>
+                                    <span id="uhd-hol-count"></span>
                                 </div>
                                 <div style="font-size:0.9em; color:#fca5a5;">
-                                    <span>รายการ: </span><span id="uhd-hol-list"></span>
+                                    <span>รายการ: </span>
+                                    <span id="uhd-hol-list"></span>
                                 </div>
                             </div>
                             <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.05); padding:10px 0;">
-                                <div style="width:110px; font-weight:bold; color:#93c5fd;">สถานะ:</div><div id="uhd-status" style="font-weight:bold;"></div>
+                                <div style="width:110px; font-weight:bold; color:#93c5fd;">สถานะ:</div>
+                                <div id="uhd-status" style="font-weight:bold;"></div>
                             </div>
                             <div style="margin-top:20px;">
                                 <div style="font-weight:bold; color:#93c5fd; margin-bottom:8px;">รายละเอียด:</div>
                                 <div id="uhd-reason" style="background:rgba(0,0,0,0.2); padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.05); white-space:pre-wrap; color:#cbd5e1;"></div>
                             </div>
                         </div>
-                        <div class="modal-footer"><button id="btn-close-detail" class="secondary-btn">ปิด</button></div>
+                        <div class="modal-footer">
+                            <button id="btn-close-detail" class="secondary-btn">ปิด</button>
+                        </div>
                     </div>
                 </div>
             `;
+            
             document.body.insertAdjacentHTML('beforeend', modalHTML);
 
-            document.querySelector('.close-history-btn').onclick = () => { document.getElementById('user-history-detail-modal').style.display = 'none'; };
-            document.getElementById('btn-close-detail').onclick = () => { document.getElementById('user-history-detail-modal').style.display = 'none'; };
+            document.querySelector('.close-history-btn').onclick = () => { 
+                document.getElementById('user-history-detail-modal').style.display = 'none'; 
+            };
+            
+            document.getElementById('btn-close-detail').onclick = () => { 
+                document.getElementById('user-history-detail-modal').style.display = 'none'; 
+            };
         }
 
         function openUserHistoryDetail(id) {
             const item = myHistoryData.find(x => x.requestID === id);
-            if (!item) return;
+            
+            if (!item) {
+                return;
+            }
 
             document.getElementById('uhd-id').innerText = item.requestID;
             document.getElementById('uhd-type').innerText = item.leaveType;
@@ -496,7 +605,9 @@
             const specs = ["ลาบวช", "ลาช่วยภรรยาคลอดบุตร", "ลาคลอด", "แจ้งมาทำงานวันหยุด", "สลับวันหยุด"];
             
             for (let i = sel.options.length - 1; i >= 0; i--) {
-                if (specs.includes(sel.options[i].value)) sel.remove(i);
+                if (specs.includes(sel.options[i].value)) {
+                    sel.remove(i);
+                }
             }
             
             if (gender === 'ชาย') {
@@ -524,6 +635,7 @@
                     earned.push({ date: req.startDate, days: parseFloat(req.deductDays) || 1 });
                 }
             });
+            
             earned.sort((a, b) => new Date(a.date) - new Date(b.date));
 
             myHistoryData.forEach(req => {
@@ -547,6 +659,27 @@
             return remainingEarned;
         }
 
+        function isAlternateSaturdayOff(targetDateObj, baseSatStr) {
+            if (targetDateObj.getDay() !== 6) {
+                return false;
+            }
+            if (!baseSatStr) {
+                return false;
+            }
+            
+            const baseDate = new Date(baseSatStr);
+            baseDate.setHours(0,0,0,0);
+            
+            const target = new Date(targetDateObj);
+            target.setHours(0,0,0,0);
+            
+            const diffTime = target.getTime() - baseDate.getTime();
+            const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
+            const diffWeeks = Math.floor(diffDays / 7);
+            
+            return (diffWeeks % 2 === 0);
+        }
+
         function manageFormLogic() {
             const s = document.getElementById('start-date').value;
             const e = document.getElementById('end-date');
@@ -555,10 +688,13 @@
             if (u.startsWith("ครึ่งวัน") && s) {
                 e.value = s;
                 e.disabled = true;
-                if (e._flatpickr) e._flatpickr.setDate(s);
+                if (e._flatpickr) {
+                    e._flatpickr.setDate(s);
+                }
             } else {
                 e.disabled = false;
             }
+            
             calculateDays();
         }
 
@@ -579,21 +715,35 @@
             let d = 0;
             let curr = new Date(s);
             let end = new Date(e);
+            
             const isEarnMode = (type === 'แจ้งมาทำงานวันหยุด');
+            const isSatOffUser = userDetails && userDetails.isAltSat;
 
             while (curr <= end) {
                 const dateStr = curr.toLocaleDateString('en-CA');
-                const isHoliday = (curr.getDay() === 0) || window.annualHolidays.includes(dateStr);
+                const isSunday = (curr.getDay() === 0);
+                
+                const isSatOff = isSatOffUser && isAlternateSaturdayOff(curr, window.baseSaturdayOff);
+                
+                const isHoliday = isSunday || isSatOff || window.annualHolidays.includes(dateStr);
                 
                 if (isEarnMode) {
-                    if (isHoliday) d++; 
+                    if (isHoliday) {
+                        d++; 
+                    }
                 } else {
-                    if (!isHoliday) d++; 
+                    if (!isHoliday) {
+                        d++; 
+                    }
                 }
+                
                 curr.setDate(curr.getDate() + 1);
             }
 
-            if (d === 1 && u.startsWith("ครึ่งวัน")) d = 0.5;
+            if (d === 1 && u.startsWith("ครึ่งวัน")) {
+                d = 0.5;
+            }
+            
             t.innerText = d;
 
             const swapContainer = document.getElementById('swap-info-container');
@@ -611,7 +761,9 @@
 
                 if (totalAvail > 0) {
                     for(let a of availDates) {
-                        if (daysToCover <= 0) break;
+                        if (daysToCover <= 0) {
+                            break;
+                        }
                         const dateObj = new Date(a.date);
                         datesUsed.push(dateObj.toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'2-digit'}));
                         daysToCover -= a.days;
@@ -642,21 +794,44 @@
         }
 
         function resetForm() {
-            document.getElementById('leave-type').selectedIndex = 0; document.getElementById('leave-type').dispatchEvent(new Event('change'));
-            document.getElementById('leave-unit').selectedIndex = 0; document.getElementById('leave-unit').dispatchEvent(new Event('change'));
-            document.getElementById('start-date').value = ''; document.getElementById('end-date').value = ''; document.getElementById('end-date').disabled = false;
-            document.querySelectorAll('input[type="date"]').forEach(el => { if (el._flatpickr) el._flatpickr.clear(); });
-            document.getElementById('reason').value = ''; document.getElementById('total-leave-days').innerText = '0';
-            document.getElementById('user-location').selectedIndex = 0; document.getElementById('user-location').dispatchEvent(new Event('change'));
+            document.getElementById('leave-type').selectedIndex = 0; 
+            document.getElementById('leave-type').dispatchEvent(new Event('change'));
+            
+            document.getElementById('leave-unit').selectedIndex = 0; 
+            document.getElementById('leave-unit').dispatchEvent(new Event('change'));
+            
+            document.getElementById('start-date').value = ''; 
+            document.getElementById('end-date').value = ''; 
+            document.getElementById('end-date').disabled = false;
+            
+            document.querySelectorAll('input[type="date"]').forEach(el => { 
+                if (el._flatpickr) {
+                    el._flatpickr.clear(); 
+                }
+            });
+            
+            document.getElementById('reason').value = ''; 
+            document.getElementById('total-leave-days').innerText = '0';
+            
+            document.getElementById('user-location').selectedIndex = 0; 
+            document.getElementById('user-location').dispatchEvent(new Event('change'));
+            
             document.getElementById('swap-info-container').style.display = 'none';
             document.getElementById('future-swap-wrapper').style.display = 'none';
+            
             needFutureSwapDate = false;
         }
 
         function getAuditData(start, end, unit, reason, location, type) {
-            let workingDays = [], holsFound = [], calendarDays = 0;
-            let curr = new Date(start); let last = new Date(end);
+            let workingDays = [];
+            let holsFound = [];
+            let calendarDays = 0;
+            
+            let curr = new Date(start); 
+            let last = new Date(end);
+            
             const isEarnMode = (type === 'แจ้งมาทำงานวันหยุด');
+            const isSatOffUser = userDetails && userDetails.isAltSat;
 
             while (curr <= last) {
                 calendarDays++;
@@ -664,23 +839,47 @@
                 let dateTH = curr.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
                 const holidayObj = holidayDataMap.find(h => h.date === dateISO);
                 const isSunday = (curr.getDay() === 0);
+                const isSatOff = isSatOffUser && isAlternateSaturdayOff(curr, window.baseSaturdayOff);
 
                 if (isEarnMode) {
-                    if (isSunday || holidayObj) {
-                        workingDays.push(dateTH + (isSunday ? " (วันอาทิตย์)" : ` (${holidayObj.name})`));
+                    if (isSunday || isSatOff || holidayObj) {
+                        let hName = isSunday ? "วันอาทิตย์" : (isSatOff ? "วันเสาร์หยุด" : holidayObj.name);
+                        workingDays.push(dateTH + ` (${hName})`);
                     }
                 } else {
-                    if (isSunday) holsFound.push(dateTH + " (วันอาทิตย์)");
-                    else if (holidayObj) holsFound.push(dateTH + " (" + holidayObj.name + ")");
-                    else workingDays.push(dateTH);
+                    if (isSunday) {
+                        holsFound.push(dateTH + " (วันอาทิตย์)");
+                    } else if (isSatOff) {
+                        holsFound.push(dateTH + " (วันเสาร์หยุด)");
+                    } else if (holidayObj) {
+                        holsFound.push(dateTH + " (" + holidayObj.name + ")");
+                    } else {
+                        workingDays.push(dateTH);
+                    }
                 }
                 curr.setDate(curr.getDate() + 1);
             }
 
             let actualVal = workingDays.length;
-            if (actualVal === 1 && unit.startsWith("ครึ่งวัน")) { actualVal = 0.5; calendarDays -= 0.5; }
+            
+            if (actualVal === 1 && unit.startsWith("ครึ่งวัน")) { 
+                actualVal = 0.5; 
+                calendarDays -= 0.5; 
+            }
 
-            return { working: workingDays.join(', '), hols: holsFound, leaveVal: actualVal, grandTotal: calendarDays, type: type, unit: unit, start: start, end: end, reason: reason, location: location, isEarnMode: isEarnMode };
+            return { 
+                working: workingDays.join(', '), 
+                hols: holsFound, 
+                leaveVal: actualVal, 
+                grandTotal: calendarDays, 
+                type: type, 
+                unit: unit, 
+                start: start, 
+                end: end, 
+                reason: reason, 
+                location: location, 
+                isEarnMode: isEarnMode 
+            };
         }
 
         async function submitForm() {
@@ -693,16 +892,23 @@
                 location: document.getElementById('user-location').value
             };
 
-            if (!data.location) { Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกสถานที่ปฏิบัติงาน', 'warning'); return; }
+            if (!data.location) { 
+                Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกสถานที่ปฏิบัติงาน', 'warning'); 
+                return; 
+            }
+            
             if (!data.startDate || !data.reason || document.getElementById('total-leave-days').innerText == '0') {
-                Swal.fire('ข้อมูลไม่ถูกต้อง', 'กรุณาตรวจสอบวันที่และรายละเอียดให้ครบถ้วน (ระวังการเลือกวันที่ไม่ตรงเงื่อนไข)', 'warning'); return;
+                Swal.fire('ข้อมูลไม่ถูกต้อง', 'กรุณาตรวจสอบวันที่และรายละเอียดให้ครบถ้วน', 'warning'); 
+                return;
             }
 
             if (data.leaveType === 'สลับวันหยุด') {
                 let prefix = "";
+                
                 if (window.currentSwapUsedText) {
                     prefix += "[ใช้สิทธิ์ของวันที่: " + window.currentSwapUsedText + "] ";
                 }
+                
                 if (needFutureSwapDate) {
                     const futureDateVal = document.getElementById('future-swap-input').value.trim();
                     if (!futureDateVal) {
@@ -713,10 +919,15 @@
                     const futureDateStr = fdObj.toLocaleDateString('th-TH', {day: 'numeric', month: 'short', year: 'numeric'});
                     prefix += "[จะทำแทนวันที่: " + futureDateStr + "] ";
                 }
+                
                 data.reason = prefix + "\n" + data.reason;
             }
 
-            Swal.fire({ title: 'กำลังส่ง...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            Swal.fire({ 
+                title: 'กำลังส่ง...', 
+                allowOutsideClick: false, 
+                didOpen: () => Swal.showLoading() 
+            });
             
             try {
                 const res = await apiCall('processLeaveRequest', data);
@@ -789,20 +1000,48 @@
 
             Swal.fire({
                 html: html,
-                showCancelButton: true, confirmButtonText: '💾 บันทึกรูป', cancelButtonText: 'ปิด',
-                confirmButtonColor: '#10b981', cancelButtonColor: '#475569', background: 'transparent',
-                customClass: { popup: 'swal-no-padding' }, padding: 0
-            }).then(result => { if (result.isConfirmed) saveCapture(audit); });
+                showCancelButton: true, 
+                confirmButtonText: '💾 บันทึกรูป', 
+                cancelButtonText: 'ปิด',
+                confirmButtonColor: '#10b981', 
+                cancelButtonColor: '#475569', 
+                background: 'transparent',
+                customClass: { popup: 'swal-no-padding' }, 
+                padding: 0
+            }).then(result => { 
+                if (result.isConfirmed) {
+                    saveCapture(audit);
+                }
+            });
         }
 
         function saveCapture(audit) {
-            const loadingToast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000 });
+            const loadingToast = Swal.mixin({ 
+                toast: true, 
+                position: 'top-end', 
+                showConfirmButton: false, 
+                timer: 3000 
+            });
             loadingToast.fire({ icon: 'info', title: 'กำลังสร้างรูปภาพ...' });
             
             fillCaptureContent(audit);
             const captureFrame = document.getElementById('hidden-capture-frame');
-            html2canvas(captureFrame, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 375, windowWidth: 375 }).then(canvas => {
-                Swal.fire({ title: 'บันทึกรูปภาพ', text: 'แตะค้างที่รูปภาพเพื่อบันทึก', imageUrl: canvas.toDataURL('image/png'), imageAlt: 'Pass', showConfirmButton: true, confirmButtonText: 'ปิด' });
+            
+            html2canvas(captureFrame, { 
+                scale: 2, 
+                useCORS: true, 
+                backgroundColor: '#ffffff', 
+                width: 375, 
+                windowWidth: 375 
+            }).then(canvas => {
+                Swal.fire({ 
+                    title: 'บันทึกรูปภาพ', 
+                    text: 'แตะค้างที่รูปภาพเพื่อบันทึก', 
+                    imageUrl: canvas.toDataURL('image/png'), 
+                    imageAlt: 'Pass', 
+                    showConfirmButton: true, 
+                    confirmButtonText: 'ปิด' 
+                });
             });
         }
 
@@ -854,9 +1093,15 @@
             const isMale = userDetails.gender === 'ชาย';
             
             Object.keys(bal).forEach(k => {
-                if (isMale && k === 'ลาคลอด') return;
-                if (!isMale && (k === 'ลาบวช' || k === 'ลาช่วยภรรยาคลอดบุตร')) return;
-                if (k === 'สลับวันหยุด' && !userDetails.canSwapHoliday) return;
+                if (isMale && k === 'ลาคลอด') {
+                    return;
+                }
+                if (!isMale && (k === 'ลาบวช' || k === 'ลาช่วยภรรยาคลอดบุตร')) {
+                    return;
+                }
+                if (k === 'สลับวันหยุด' && !userDetails.canSwapHoliday) {
+                    return;
+                }
                 
                 let valColorStyle = '';
                 if (k === 'สลับวันหยุด' && parseFloat(bal[k]) < 0) {
@@ -891,12 +1136,24 @@
                 
                 tbody.innerHTML += `
                 <tr>
-                    <td data-label="ประเภท" style="font-weight:600; color:#fff;">${h.leaveType}</td>
-                    <td data-label="เริ่ม" style="color: #94a3b8;">${shortStart}</td>
-                    <td data-label="สิ้นสุด" style="color: #94a3b8;">${shortEnd}</td>
-                    <td data-label="เหตุผล"><span class="reason-truncate" title="${reasonDisplay}">${reasonDisplay}</span></td>
-                    <td data-label="สถานะ"><span class="status-pill status-${h.status}">${h.status}</span></td>
-                    <td data-label="จัดการ"><div class="action-column">${btnView}${btnSave}${btnCancel}</div></td>
+                    <td data-label="ประเภท" style="font-weight:600; color:#fff;">
+                        ${h.leaveType}
+                    </td>
+                    <td data-label="เริ่ม" style="color: #94a3b8;">
+                        ${shortStart}
+                    </td>
+                    <td data-label="สิ้นสุด" style="color: #94a3b8;">
+                        ${shortEnd}
+                    </td>
+                    <td data-label="เหตุผล">
+                        <span class="reason-truncate" title="${reasonDisplay}">${reasonDisplay}</span>
+                    </td>
+                    <td data-label="สถานะ">
+                        <span class="status-pill status-${h.status}">${h.status}</span>
+                    </td>
+                    <td data-label="จัดการ">
+                        <div class="action-column">${btnView}${btnSave}${btnCancel}</div>
+                    </td>
                 </tr>`;
             });
         }
@@ -905,21 +1162,34 @@
             try {
                 const res = await apiCall('getInitialIndexData');
                 const leave = res.data.leaveHistory.find(x => x.requestID === id);
+                
                 if (leave) {
                     const audit = getAuditData(leave.startDate, leave.endDate, leave.leaveUnit || "เต็มวัน", leave.reason, leave.location, leave.leaveType);
-                    if (type === 'save') saveCapture(audit);
+                    if (type === 'save') {
+                        saveCapture(audit);
+                    }
                 }
-            } catch (e) { console.error(e); }
+            } catch (e) { 
+                console.error(e); 
+            }
         }
 
         function cancelReq(id) {
-            Swal.fire({ title: 'ยกเลิกคำร้อง?', text: "ID: " + id, icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33' }).then(async r => {
+            Swal.fire({ 
+                title: 'ยกเลิกคำร้อง?', 
+                text: "ID: " + id, 
+                icon: 'warning', 
+                showCancelButton: true, 
+                confirmButtonColor: '#d33' 
+            }).then(async r => {
                 if (r.isConfirmed) {
                     try {
                         await apiCall('cancelLeaveRequest', id);
                         Swal.fire('สำเร็จ', 'ยกเลิกแล้ว', 'success');
                         initializePage();
-                    } catch (e) { Swal.fire('Error', e.message, 'error'); }
+                    } catch (e) { 
+                        Swal.fire('Error', e.message, 'error'); 
+                    }
                 }
             });
         }
@@ -927,16 +1197,28 @@
         async function changePassword() {
             const cur = document.getElementById('current-password').value;
             const newP = document.getElementById('new-password').value;
-            if (newP !== document.getElementById('confirm-password').value) return Swal.fire('ผิดพลาด', 'รหัสผ่านไม่ตรงกัน', 'error');
+            
+            if (newP !== document.getElementById('confirm-password').value) {
+                return Swal.fire('ผิดพลาด', 'รหัสผ่านไม่ตรงกัน', 'error');
+            }
+            
             try {
                 const res = await apiCall('updateUserPassword', { currentPassword: cur, newPassword: newP });
                 Swal.fire(res.success ? 'สำเร็จ' : 'ผิดพลาด', res.message, res.success ? 'success' : 'error');
-                if (res.success) document.getElementById('password-modal').style.display = 'none';
-            } catch (e) { Swal.fire('Error', e.message, 'error'); }
+                
+                if (res.success) {
+                    document.getElementById('password-modal').style.display = 'none';
+                }
+            } catch (e) { 
+                Swal.fire('Error', e.message, 'error'); 
+            }
         }
 
         function showLeaveRules(forceShow = false) {
-            if (!forceShow && sessionStorage.getItem('leaveRulesRead')) return;
+            if (!forceShow && sessionStorage.getItem('leaveRulesRead')) {
+                return;
+            }
+            
             const rulesHTML = `
                 <div style="text-align: left; font-size: 0.95em; line-height: 1.6; color: #cbd5e1; font-family: 'Prompt', sans-serif;">
                     <p style="margin-top:0;"><strong style="color: #fde047;">การลาป่วย :</strong> จะต้องแจ้งให้ผู้บังคับบัญชาทราบก่อนเวลา 10.00 น. ของวันที่ลานั้นและ จะต้องเขียนใบลาวันแรกที่กลับเข้ามาทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไปไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตามต้องมีใบรับรองของแพทย์</p>
@@ -951,12 +1233,21 @@
                     </div>
                 </div>
             `;
+            
             Swal.fire({
                 title: '<i class="fa-solid fa-circle-info" style="color:#10b981;"></i> เงื่อนไขและระเบียบการลา',
-                html: rulesHTML, confirmButtonText: 'รับทราบและเข้าใจ', confirmButtonColor: '#10b981',
-                width: '650px', background: '#1e293b', color: '#f1f5f9', allowOutsideClick: false, allowEscapeKey: false
-            }).then(() => { sessionStorage.setItem('leaveRulesRead', 'true'); });
+                html: rulesHTML, 
+                confirmButtonText: 'รับทราบและเข้าใจ', 
+                confirmButtonColor: '#10b981',
+                width: '650px', 
+                background: '#1e293b', 
+                color: '#f1f5f9', 
+                allowOutsideClick: false, 
+                allowEscapeKey: false
+            }).then(() => { 
+                sessionStorage.setItem('leaveRulesRead', 'true'); 
+            });
         }
     </script>
-  </body>
+</body>
 </html>
