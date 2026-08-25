@@ -168,17 +168,75 @@
       </div>
     </div>
 
-    <!-- Modals -->
+<!-- Modals -->
     <div id="user-modal" class="modal">
-        <div class="modal-content"><div class="modal-header"><h2 id="modal-title"></h2><span class="close-btn">&times;</span></div><div class="modal-body"><input type="hidden" id="user-id-edit"><div class="form-group"><label>ชื่อ-สกุล:</label><input type="text" id="user-fullName"></div><div class="form-group"><label>ชื่อเล่น:</label><input type="text" id="user-nickname"></div><div class="form-group"><label>Username:</label><input type="text" id="user-username"></div><div class="form-group"><label>Password:</label><input type="password" id="user-password" placeholder="(เว้นว่างถ้าไม่เปลี่ยน)"></div><div style="display:flex; gap:10px;"><div class="form-group" style="flex:1;"><label>โควต้าพักร้อน:</label><input type="number" id="user-vacationQuota" min="0"></div><div class="form-group" style="flex:1;"><label>โควต้าลากิจ(หัก):</label><input type="number" id="user-personalLeaveDeductQuota" min="0"></div></div><div class="form-group"><label>เพศ:</label><select id="user-gender"><option value="ชาย">ชาย</option><option value="หญิง">หญิง</option></select></div><div class="switch-container"><span class="switch-label">ทำงานเสาร์เว้นเสาร์</span><label class="switch"><input type="checkbox" id="user-isAltSat"><span class="slider"></span></label></div><div class="switch-container"><span class="switch-label">ให้สิทธิ์สลับวันหยุด</span><label class="switch"><input type="checkbox" id="user-canSwapHoliday"><span class="slider"></span></label></div><div class="form-group" style="display:flex; align-items:center; gap:10px;"><input type="checkbox" id="user-isAdmin" style="width:auto;"><label for="user-isAdmin" style="margin:0; cursor:pointer;">ให้สิทธิ์ Admin</label></div></div><div class="modal-footer"><button id="modal-cancel-btn" style="background:rgba(255,255,255,0.1); color:white;">ยกเลิก</button><button class="approve-btn" id="modal-save-btn">บันทึก</button></div></div>
-    </div>
+        <div class="modal-content" style="max-width: 700px;"> <!-- ขยายความกว้างเป็น 700px -->
+            <div class="modal-header">
+                <h2 id="modal-title"></h2>
+                <span class="close-btn">&times;</span>
+            </div>
+            
+            <!-- เพิ่ม Scrollbar ภายใน เผื่อจอเล็ก -->
+            <div class="modal-body" style="max-height: 65vh; overflow-y: auto; overflow-x: hidden; padding-right: 15px;">
+                <input type="hidden" id="user-id-edit">
+                
+                <!-- จัดเรียงแบบ 2 คอลัมน์ -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>ชื่อ-สกุล:</label>
+                        <input type="text" id="user-fullName">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>ชื่อเล่น:</label>
+                        <input type="text" id="user-nickname">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Username:</label>
+                        <input type="text" id="user-username">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>Password:</label>
+                        <input type="password" id="user-password" placeholder="(เว้นว่างถ้าไม่เปลี่ยน)">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>โควต้าพักร้อน:</label>
+                        <input type="number" id="user-vacationQuota" min="0">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>โควต้าลากิจ(หัก):</label>
+                        <input type="number" id="user-personalLeaveDeductQuota" min="0">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label>เพศ:</label>
+                        <select id="user-gender">
+                            <option value="ชาย">ชาย</option>
+                            <option value="หญิง">หญิง</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:center; gap:10px; margin-bottom: 0; padding-top: 35px;">
+                        <input type="checkbox" id="user-isAdmin" style="width:auto;">
+                        <label for="user-isAdmin" style="margin:0; cursor:pointer;">ให้สิทธิ์ Admin</label>
+                    </div>
+                </div>
 
-    <div id="holiday-manager-modal" class="modal">
-      <div class="modal-content holiday-modal-content"><div class="modal-header"><h2 id="holiday-modal-title">จัดการวันหยุด</h2><span class="close-btn" onclick="closeHolidayModal()">&times;</span></div><div class="modal-body holiday-modal-body"><div style="display:flex; gap:10px; background:rgba(0,0,0,0.3); padding:15px; border-radius:12px; margin-bottom:20px; flex-wrap:wrap;"><input type="hidden" id="edit-original-name"><input type="hidden" id="edit-original-date"><div style="flex: 2; min-width:200px;"><label style="display:block; margin-bottom:5px; font-size:0.85em; color:#aaa;">ชื่อวันหยุด</label><input type="text" id="h-name" placeholder="เช่น วันปีใหม่"></div><div style="flex: 1; min-width:140px;"><label style="display:block; margin-bottom:5px; font-size:0.85em; color:#aaa;">วันที่</label><input type="date" id="h-date"></div><div style="display:flex; align-items:flex-end; gap:5px;"><button id="btn-save-holiday" class="approve-btn" style="height:42px;">เพิ่ม</button><button id="btn-cancel-edit" style="height:42px; background:#475569; color:white; display:none;">ยกเลิก</button></div></div><div style="overflow-y:auto; border:1px solid var(--glass-border); border-radius:8px;"><table class="responsive-table" style="margin:0;"><thead><tr><th>วันที่</th><th>ชื่อวันหยุด</th><th style="text-align:center;">จัดการ</th></tr></thead><tbody id="holiday-modal-tbody"></tbody></table></div></div></div>
-    </div>
-    
-    <div id="history-detail-modal" class="modal">
-        <div class="modal-content"><div class="modal-header"><h2>รายละเอียดการลา</h2><span class="close-btn" onclick="closeHistoryModal()">&times;</span></div><div class="modal-body"><div class="detail-row"><div class="detail-label">ID:</div><div class="detail-value" id="hd-id"></div></div><div class="detail-row"><div class="detail-label">ชื่อ-สกุล:</div><div class="detail-value" id="hd-name"></div></div><div class="detail-row"><div class="detail-label">ประเภท:</div><div class="detail-value" id="hd-type"></div></div><div class="detail-row"><div class="detail-label">สถานที่:</div><div class="detail-value" id="hd-location"></div></div><div class="detail-row"><div class="detail-label">ระยะเวลา:</div><div class="detail-value" id="hd-date-range"></div></div><div class="detail-row"><div class="detail-label">วันลาจริง:</div><div class="detail-value" id="hd-actual-days" style="color:var(--primary); font-weight:bold;"></div></div><div class="detail-row"><div class="detail-label">วันที่หัก:</div><div class="detail-value" id="hd-deduct-dates" style="font-size:0.9em; color:#94a3b8;"></div></div><div id="hd-holiday-zone" style="background:rgba(239, 68, 68, 0.1); padding:10px; border-radius:8px; border:1px solid rgba(239, 68, 68, 0.2); margin-top:10px; display:none;"><div style="display:flex; justify-content:space-between; font-weight:bold; color:#fca5a5;"><span>วันหยุดรวม:</span><span id="hd-total-holidays"></span></div><div style="font-size:0.85em; color:#fca5a5; margin-top:5px;"><span>รายการ: </span><span id="hd-holiday-found"></span></div></div><div class="detail-row" style="margin-top:10px;"><div class="detail-label">เวลาที่ส่ง:</div><div class="detail-value" id="hd-timestamp"></div></div><div class="detail-row"><div class="detail-label">สถานะ:</div><div class="detail-value" id="hd-status" style="font-weight:bold;"></div></div><div style="margin-top:15px; background:rgba(0,0,0,0.2); padding:10px; border-radius:8px;"><div style="color:var(--text-muted); font-size:0.9em; margin-bottom:5px;">เหตุผลการลา:</div><div id="hd-reason" style="white-space:pre-wrap;"></div></div><div id="hd-action-zone" style="margin-top:20px; text-align:right; display:none;"><button id="hd-admin-cancel-btn" class="reject-btn" style="width:100%;">ยกเลิกใบลา (Admin)</button></div></div><div class="modal-footer"><button onclick="closeHistoryModal()" style="background:#475569; color:white;">ปิด</button></div></div>
+                <!-- สวิตช์สิทธิ์เรียงแบบ 2 คอลัมน์ -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                    <div class="switch-container" style="margin-bottom: 0;">
+                        <span class="switch-label">ทำงานเสาร์เว้นเสาร์</span>
+                        <label class="switch"><input type="checkbox" id="user-isAltSat"><span class="slider"></span></label>
+                    </div>
+                    <div class="switch-container" style="margin-bottom: 0;">
+                        <span class="switch-label">ให้สิทธิ์สลับวันหยุด</span>
+                        <label class="switch"><input type="checkbox" id="user-canSwapHoliday"><span class="slider"></span></label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button id="modal-cancel-btn" style="background:rgba(255,255,255,0.1); color:white;">ยกเลิก</button>
+                <button class="approve-btn" id="modal-save-btn">บันทึก</button>
+            </div>
+        </div>
     </div>
     
     <script src="api.js"></script>
