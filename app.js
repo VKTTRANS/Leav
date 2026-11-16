@@ -1,10 +1,12 @@
 let userDetails = {};
 let holidayDataMap = [];
 let myHistoryData = [];
+let needFutureSwapDate = false;
 
 function handleLogout() {
     localStorage.removeItem('sessionToken');
     localStorage.removeItem('userRole'); 
+    sessionStorage.removeItem('leaveRulesRead');
     window.location.href = "login.html";
 }
 
@@ -176,10 +178,12 @@ async function initializePage() {
             userDetails = res.data.userDetails;
             holidayDataMap = res.data.holidays || [];
             window.annualHolidays = holidayDataMap.map(h => h.date);
+            window.baseSaturdayOff = res.data.baseSaturdayOff;
 
             let displayName = userDetails.fullName + (userDetails.nickname ? ` (${userDetails.nickname})` : "");
             document.getElementById('user-fullname').innerText = displayName;
 
+            const currentLoc = document.getElementById('user-location').value;
             updateLeaveOptions(userDetails.gender);
             displayLeaveBalance(res.data.leaveBalance);
             displayLeaveHistory(res.data.leaveHistory);
@@ -191,7 +195,9 @@ async function initializePage() {
             if (res.data.locations) {
                 res.data.locations.forEach(loc => locSelect.appendChild(new Option(loc, loc)));
             }
-            
+            if (currentLoc) {
+                locSelect.value = currentLoc;
+            }
             locSelect.dispatchEvent(new Event('change'));
 
             showLeaveRules();
@@ -235,7 +241,7 @@ function createModalOnTheFly() {
             <div class="modal-content">
                 <div class="modal-header">
                     <h2><i class="fas fa-info-circle"></i> รายละเอียดการลา</h2>
-                    <span class="close-history-btn" style="color:#94a3b8; font-size:24px; cursor:pointer;">&times;</span>
+                    <span class="close-history-btn" style="color:#94a3b8; font-size:24px; cursor:pointer;">×</span>
                 </div>
                 <div class="modal-body">
                     <div style="display:flex; border-bottom:1px solid rgba(255,255,255,0.05); padding:10px 0;">
@@ -299,7 +305,7 @@ function createModalOnTheFly() {
 }
 
 function openUserHistoryDetail(id) {
-    const item = myHistoryData.find(x => x.requestID === id);
+    const item = myHistoryData.find(x => String(x.requestID).trim() === String(id).trim());
     if (!item) {
         return;
     }
@@ -351,14 +357,67 @@ function updateLeaveOptions(gender) {
         sel.add(new Option('ลาคลอด', 'ลาคลอด'));
     }
 
-    // เปิดตัวเลือกสลับวันหยุด เฉพาะคนที่มีสิทธิ์
-    if (userDetails.canSwapHoliday) {
-        sel.add(new Option('แจ้งมาทำงานวันหยุด (เพื่อสะสมสิทธิ์)', 'แจ้งมาทำงานวันหยุด'));
+    if (userDetails && userDetails.canSwapHoliday) {
+        sel.add(new Option('แจ้งมาทำงานวันหยุด (สะสมสิทธิ์)', 'แจ้งมาทำงานวันหยุด'));
         sel.add(new Option('ใช้สิทธิ์สลับวันหยุด', 'สลับวันหยุด'));
     }
     
     sel.selectedIndex = 0;
     sel.dispatchEvent(new Event('change'));
+}
+
+function getAvailableSwapDates() {
+    let earned = [];
+    let usedDays = 0;
+
+    myHistoryData.forEach(req => {
+        if (req.leaveType === 'แจ้งมาทำงานวันหยุด' && req.status === 'Approved') {
+            earned.push({ date: req.startDate, days: parseFloat(req.deductDays) || 1 });
+        }
+    });
+    
+    earned.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    myHistoryData.forEach(req => {
+        if (req.leaveType === 'สลับวันหยุด' && (req.status === 'Approved' || req.status === 'Pending')) {
+            usedDays += (parseFloat(req.deductDays) || parseFloat(req.totalDays) || 1);
+        }
+    });
+
+    let remainingEarned = [];
+    for (let i = 0; i < earned.length; i++) {
+        if (usedDays >= earned[i].days) {
+            usedDays -= earned[i].days;
+        } else if (usedDays > 0) {
+            let left = earned[i].days - usedDays;
+            remainingEarned.push({ date: earned[i].date, days: left });
+            usedDays = 0;
+        } else {
+            remainingEarned.push(earned[i]);
+        }
+    }
+    return remainingEarned;
+}
+
+function isAlternateSaturdayOff(targetDateObj, baseSatStr) {
+    if (targetDateObj.getDay() !== 6) {
+        return false;
+    }
+    if (!baseSatStr) {
+        return false;
+    }
+    
+    const baseDate = new Date(baseSatStr);
+    baseDate.setHours(0,0,0,0);
+    
+    const target = new Date(targetDateObj);
+    target.setHours(0,0,0,0);
+    
+    const diffTime = target.getTime() - baseDate.getTime();
+    const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
+    const diffWeeks = Math.floor(diffDays / 7);
+    
+    return (diffWeeks % 2 === 0);
 }
 
 function manageFormLogic() {
@@ -388,6 +447,9 @@ function calculateDays() {
 
     if (!s || !e) { 
         t.innerText = '0'; 
+        const swapCont = document.getElementById('swap-info-container');
+        if (swapCont) swapCont.style.display = 'none';
+        needFutureSwapDate = false;
         return; 
     }
 
@@ -395,18 +457,21 @@ function calculateDays() {
     let curr = new Date(s);
     let end = new Date(e);
     const isEarnMode = (type === 'แจ้งมาทำงานวันหยุด');
+    const isSatOffUser = userDetails && userDetails.isAltSat;
 
     while (curr <= end) {
         const dateStr = curr.toLocaleDateString('en-CA');
-        const isHoliday = (curr.getDay() === 0) || window.annualHolidays.includes(dateStr);
+        const isSunday = (curr.getDay() === 0);
+        const isSatOff = isSatOffUser && isAlternateSaturdayOff(curr, window.baseSaturdayOff);
+        const isHoliday = isSunday || isSatOff || window.annualHolidays.includes(dateStr);
         
         if (isEarnMode) {
             if (isHoliday) {
-                d++; // นับเฉพาะวันหยุด
+                d++;
             }
         } else {
             if (!isHoliday) {
-                d++; // นับเฉพาะวันทำงาน
+                d++;
             }
         }
         curr.setDate(curr.getDate() + 1);
@@ -417,6 +482,52 @@ function calculateDays() {
     }
     
     t.innerText = d;
+
+    const swapContainer = document.getElementById('swap-info-container');
+    const swapText = document.getElementById('swap-available-text');
+    const futureInputWrapper = document.getElementById('future-swap-wrapper');
+
+    if (swapContainer && type === 'สลับวันหยุด' && d > 0) {
+        swapContainer.style.display = 'block';
+        const availDates = getAvailableSwapDates();
+        let totalAvail = availDates.reduce((sum, item) => sum + item.days, 0);
+
+        let usedText = "";
+        let daysToCover = d;
+        let datesUsed = [];
+
+        if (totalAvail > 0) {
+            for(let a of availDates) {
+                if (daysToCover <= 0) {
+                    break;
+                }
+                const dateObj = new Date(a.date);
+                datesUsed.push(dateObj.toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'2-digit'}));
+                daysToCover -= a.days;
+            }
+            usedText = "✅ นำสิทธิ์ที่สะสมไว้มาใช้ของวันที่: <b>" + datesUsed.join(', ') + "</b>";
+        }
+
+        if (daysToCover > 0) {
+            needFutureSwapDate = true;
+            if (totalAvail > 0) {
+                usedText += "<br><span style='color:#fca5a5;'>⚠️ สิทธิ์สะสมไม่พอ (ขาดอีก " + daysToCover + " วัน) กรุณาเลือกวันที่ชดเชยล่วงหน้าด้านล่าง</span>";
+            } else {
+                usedText = "<span style='color:#fca5a5;'>⚠️ คุณไม่มีสิทธิ์สะสม (ใช้วันหยุดล่วงหน้า) กรุณาเลือกวันที่ชดเชยด้านล่าง</span>";
+            }
+            if (futureInputWrapper) futureInputWrapper.style.display = 'block';
+        } else {
+            needFutureSwapDate = false;
+            if (futureInputWrapper) futureInputWrapper.style.display = 'none';
+        }
+        
+        if (swapText) swapText.innerHTML = usedText;
+        window.currentSwapUsedText = datesUsed.join(', '); 
+
+    } else if (swapContainer) {
+        swapContainer.style.display = 'none';
+        needFutureSwapDate = false;
+    }
 }
 
 function resetForm() {
@@ -441,6 +552,12 @@ function resetForm() {
     
     document.getElementById('user-location').selectedIndex = 0; 
     document.getElementById('user-location').dispatchEvent(new Event('change'));
+
+    const swapCont = document.getElementById('swap-info-container');
+    if (swapCont) swapCont.style.display = 'none';
+    const futWrap = document.getElementById('future-swap-wrapper');
+    if (futWrap) futWrap.style.display = 'none';
+    needFutureSwapDate = false;
 }
 
 function getAuditData(start, end, unit, reason, location, type) {
@@ -451,6 +568,7 @@ function getAuditData(start, end, unit, reason, location, type) {
     let curr = new Date(start); 
     let last = new Date(end);
     const isEarnMode = (type === 'แจ้งมาทำงานวันหยุด');
+    const isSatOffUser = userDetails && userDetails.isAltSat;
 
     while (curr <= last) {
         calendarDays++;
@@ -458,16 +576,18 @@ function getAuditData(start, end, unit, reason, location, type) {
         let dateTH = curr.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
         const holidayObj = holidayDataMap.find(h => h.date === dateISO);
         const isSunday = (curr.getDay() === 0);
+        const isSatOff = isSatOffUser && isAlternateSaturdayOff(curr, window.baseSaturdayOff);
 
         if (isEarnMode) {
-            // โหมดแจ้งทำงานวันหยุด: เราสนใจ "วันหยุด" ว่ามีวันไหนบ้าง
-            if (isSunday || holidayObj) {
-                workingDays.push(dateTH + (isSunday ? " (วันอาทิตย์)" : ` (${holidayObj.name})`));
+            if (isSunday || isSatOff || holidayObj) {
+                let hName = isSunday ? "วันอาทิตย์" : (isSatOff ? "วันเสาร์หยุด" : holidayObj.name);
+                workingDays.push(dateTH + ` (${hName})`);
             }
         } else {
-            // โหมดลางานปกติ
             if (isSunday) {
                 holsFound.push(dateTH + " (วันอาทิตย์)");
+            } else if (isSatOff) {
+                holsFound.push(dateTH + " (วันเสาร์หยุด)");
             } else if (holidayObj) {
                 holsFound.push(dateTH + " (" + holidayObj.name + ")");
             } else {
@@ -516,6 +636,25 @@ async function submitForm() {
     if (!data.startDate || !data.reason || document.getElementById('total-leave-days').innerText == '0') {
         Swal.fire('ข้อมูลไม่ถูกต้อง', 'กรุณาตรวจสอบวันที่และเหตุผล (ระวังการเลือกวันที่ไม่ตรงเงื่อนไข)', 'warning'); 
         return;
+    }
+
+    if (data.leaveType === 'สลับวันหยุด') {
+        let prefix = "";
+        if (window.currentSwapUsedText) {
+            prefix += "[ใช้สิทธิ์ของวันที่: " + window.currentSwapUsedText + "] ";
+        }
+        if (needFutureSwapDate) {
+            const futureInput = document.getElementById('future-swap-input');
+            const futureDateVal = futureInput ? futureInput.value.trim() : "";
+            if (!futureDateVal) {
+                Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุวันที่จะมาทำงานแทน (เนื่องจากใช้วันหยุดล่วงหน้า)', 'warning');
+                return;
+            }
+            const fdObj = new Date(futureDateVal);
+            const futureDateStr = fdObj.toLocaleDateString('th-TH', {day: 'numeric', month: 'short', year: 'numeric'});
+            prefix += "[จะทำแทนวันที่: " + futureDateStr + "] ";
+        }
+        data.reason = prefix + "\n" + data.reason;
     }
 
     Swal.fire({ 
@@ -586,7 +725,7 @@ function showSummaryPopup(audit) {
             ${holidayHtml}
             <div style="margin-top:10px;">
                 <span style="font-weight:bold; color:#555;">เหตุผล/รายละเอียด:</span>
-                <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-top:5px; font-size:14px;">${audit.reason}</div>
+                <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-top:5px; font-size:14px; white-space:pre-wrap;">${audit.reason}</div>
             </div>
             <hr style="border:0; border-top:2px dashed #10b981; margin:15px 0;">
             <div style="text-align:right; font-size:10px; color:#999;">ออกโดยระบบออนไลน์เมื่อ: ${timestamp}</div>
@@ -675,7 +814,7 @@ function fillCaptureContent(audit) {
         holidayHtml +
         `<div style="margin-top:10px;">
             <span style="font-weight:bold; color:#555;">เหตุผล/รายละเอียด:</span>
-            <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-top:5px; font-size:13px;">${audit.reason}</div>
+            <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-top:5px; font-size:13px; white-space:pre-wrap;">${audit.reason}</div>
         </div>`;
         
     document.getElementById('capture-timestamp').innerText = new Date().toLocaleString('th-TH');
@@ -690,11 +829,8 @@ function displayLeaveBalance(bal) {
     Object.keys(bal).forEach(k => {
         if (isMale && k === 'ลาคลอด') return;
         if (!isMale && (k === 'ลาบวช' || k === 'ลาช่วยภรรยาคลอดบุตร')) return;
-        
-        // ถ้าคีย์เป็น สลับวันหยุด แต่แอดมินปิดสวิตช์ จะไม่แสดงการ์ดใบนี้
         if (k === 'สลับวันหยุด' && !userDetails.canSwapHoliday) return;
         
-        // ถ้าเป็นสลับวันหยุดที่ติดลบ จะแสดงเป็นสีแดงให้ดูง่ายขึ้น
         let valColorStyle = '';
         if (k === 'สลับวันหยุด' && parseFloat(bal[k]) < 0) {
             valColorStyle = 'color: #ef4444;';
@@ -710,35 +846,44 @@ function displayLeaveBalance(bal) {
 }
 
 function displayLeaveHistory(hist) {
-    myHistoryData = hist; 
+    myHistoryData = hist || []; 
     const tbody = document.getElementById('history-tbody'); 
     tbody.innerHTML = '';
     
-    hist.forEach(h => {
-        const btnView = `<button onclick="openUserHistoryDetail('${h.requestID}')" class="btn-action btn-view-detail" title="ดูรายละเอียด"><i class="fas fa-eye"></i></button>`;
-        const btnSave = `<button onclick="reAction('${h.requestID}', 'save')" class="btn-action btn-save" title="บันทึกรูป"><i class="fas fa-save"></i></button>`;
-        const btnCancel = h.status === 'Pending' ? `<button onclick="cancelReq('${h.requestID}')" class="btn-action btn-cancel" title="ยกเลิก"><i class="fas fa-times"></i></button>` : '';
+    myHistoryData.forEach(h => {
+        const reqIdClean = String(h.requestID || '').trim();
+        const statusClean = String(h.status || '').trim();
+        const isPending = statusClean.toLowerCase() === 'pending';
+
+        const btnView = `<button onclick="openUserHistoryDetail('${reqIdClean}')" class="btn-action btn-view-detail" title="ดูรายละเอียด"><i class="fas fa-eye"></i></button>`;
+        const btnSave = `<button onclick="reAction('${reqIdClean}', 'save')" class="btn-action btn-save" title="บันทึกรูป"><i class="fas fa-save"></i></button>`;
+        const btnCancel = isPending ? `<button onclick="cancelReq('${reqIdClean}')" class="btn-action btn-cancel" title="ยกเลิก"><i class="fas fa-times"></i></button>` : '';
         
         const reasonDisplay = h.reason ? h.reason : "-"; 
         
+        const sDateObj = new Date(h.startDate);
+        const eDateObj = new Date(h.endDate);
+        const shortStart = sDateObj.toLocaleDateString('th-TH', {day:'2-digit', month:'short', year:'2-digit'});
+        const shortEnd = eDateObj.toLocaleDateString('th-TH', {day:'2-digit', month:'short', year:'2-digit'});
+        
         tbody.innerHTML += `
-        <tr>
-            <td data-label="ประเภท" style="width: 18%; font-weight:600; color:#fff;">
+        <tr id="row-${reqIdClean}">
+            <td data-label="ประเภท" style="font-weight:600; color:#fff;">
                 ${h.leaveType}
             </td>
-            <td data-label="เริ่ม" style="width: 14%; white-space: nowrap; color: #94a3b8;">
-                ${h.startDate}
+            <td data-label="เริ่ม" style="color: #94a3b8;">
+                ${shortStart}
             </td>
-            <td data-label="สิ้นสุด" style="width: 14%; white-space: nowrap; color: #94a3b8;">
-                ${h.endDate}
+            <td data-label="สิ้นสุด" style="color: #94a3b8;">
+                ${shortEnd}
             </td>
-            <td data-label="เหตุผล" style="width: 30%;">
+            <td data-label="เหตุผล">
                 <span class="reason-truncate" title="${reasonDisplay}">${reasonDisplay}</span>
             </td>
-            <td data-label="สถานะ" style="width: 10%; white-space: nowrap;">
-                <span class="status-pill status-${h.status}">${h.status}</span>
+            <td data-label="สถานะ">
+                <span class="status-pill status-${statusClean}">${statusClean}</span>
             </td>
-            <td data-label="จัดการ" style="width: 14%; white-space: nowrap;">
+            <td data-label="จัดการ">
                 <div class="action-column">${btnView}${btnSave}${btnCancel}</div>
             </td>
         </tr>`;
@@ -748,7 +893,7 @@ function displayLeaveHistory(hist) {
 async function reAction(id, type) {
     try {
         const res = await apiCall('getInitialIndexData');
-        const leave = res.data.leaveHistory.find(x => x.requestID === id);
+        const leave = res.data.leaveHistory.find(x => String(x.requestID).trim() === String(id).trim());
         
         if (leave) {
             const audit = getAuditData(leave.startDate, leave.endDate, leave.leaveUnit || "เต็มวัน", leave.reason, leave.location, leave.leaveType);
@@ -762,18 +907,38 @@ async function reAction(id, type) {
 }
 
 function cancelReq(id) {
+    const cleanId = String(id).trim();
     Swal.fire({ 
         title: 'ยกเลิกคำร้อง?', 
-        text: "ID: " + id, 
+        text: "ID: " + cleanId, 
         icon: 'warning', 
         showCancelButton: true, 
-        confirmButtonColor: '#d33' 
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'OK',
+        cancelButtonText: 'Cancel'
     }).then(async r => {
         if (r.isConfirmed) {
+            Swal.fire({
+                title: 'กำลังยกเลิกคำร้อง...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+            
             try {
-                await apiCall('cancelLeaveRequest', id);
-                Swal.fire('สำเร็จ', 'ยกเลิกแล้ว', 'success');
-                initializePage();
+                const res = await apiCall('cancelLeaveRequest', cleanId);
+                
+                if (res && res.success) {
+                    const targetItem = myHistoryData.find(x => String(x.requestID).trim() === cleanId);
+                    if (targetItem) {
+                        targetItem.status = 'Canceled';
+                        displayLeaveHistory(myHistoryData);
+                    }
+                    
+                    await Swal.fire('สำเร็จ', res.message || 'ยกเลิกแล้ว', 'success');
+                    await initializePage();
+                } else {
+                    Swal.fire('ไม่สามารถยกเลิกได้', (res && res.message) ? res.message : 'ระบบไม่สามารถอัปเดตสถานะในฐานข้อมูลได้ กรุณาตรวจสอบสิทธิ์หรือติดต่อแอดมิน', 'error');
+                }
             } catch (e) { 
                 Swal.fire('Error', e.message, 'error'); 
             }
