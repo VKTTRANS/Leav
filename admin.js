@@ -1,6 +1,7 @@
 let historyCurrentPage = 1; 
 let currentSearchStartDate, currentSearchEndDate; 
 let currentHistoryList = []; 
+let currentFilteredUserId = null;
 let summaryCurrentPage = 1, fullSummaryData = [], filteredSummaryData = []; 
 let allUsersData = []; 
 let filteredUsersData = []; 
@@ -11,6 +12,90 @@ function handleLogout() {
     localStorage.removeItem('sessionToken'); 
     localStorage.removeItem('userRole'); 
     window.location.href = "login.html"; 
+}
+
+function ensureAdminModalsExist() {
+    if (!document.getElementById('history-detail-modal')) {
+        const historyModalHTML = `
+        <div id="history-detail-modal" class="modal">
+            <div class="modal-content" style="max-width: 600px;">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-file-lines"></i> รายละเอียดใบลา</h2>
+                    <span class="close-btn" onclick="closeHistoryModal()">×</span>
+                </div>
+                <div class="modal-body" style="max-height: 70vh; overflow-y: auto; padding-right: 10px;">
+                    <div class="detail-row"><div class="detail-label">รหัสอ้างอิง:</div><div class="detail-value" id="hd-id" style="font-family: monospace; color: #93c5fd;"></div></div>
+                    <div class="detail-row"><div class="detail-label">ชื่อ-สกุล:</div><div class="detail-value" id="hd-name" style="font-weight: 600;"></div></div>
+                    <div class="detail-row"><div class="detail-label">ประเภทการลา:</div><div class="detail-value" id="hd-type"></div></div>
+                    <div class="detail-row"><div class="detail-label">ช่วงเวลา:</div><div class="detail-value" id="hd-date-range"></div></div>
+                    <div class="detail-row"><div class="detail-label">สถานที่:</div><div class="detail-value" id="hd-location"></div></div>
+                    <div class="detail-row"><div class="detail-label">จำนวนวันจริง:</div><div class="detail-value" id="hd-actual-days" style="font-weight: bold; color: #10b981;"></div></div>
+                    <div class="detail-row"><div class="detail-label">วันที่ทำรายการ/หัก:</div><div class="detail-value" id="hd-deduct-dates" style="font-size: 0.9em; color: #cbd5e1;"></div></div>
+                    <div id="hd-holiday-zone" style="display: none; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); padding: 12px; border-radius: 10px; margin: 12px 0;">
+                        <div style="display: flex; justify-content: space-between; color: #fca5a5; font-weight: 600; margin-bottom: 5px;">
+                            <span>วันหยุดคั่นระหว่างลา:</span><span id="hd-total-holidays"></span>
+                        </div>
+                        <div style="font-size: 0.85em; color: #fca5a5;"><span>รายการวันหยุด: </span><span id="hd-holiday-found"></span></div>
+                    </div>
+                    <div class="detail-row"><div class="detail-label">ยื่นเมื่อ:</div><div class="detail-value" id="hd-timestamp" style="font-size: 0.9em; color: #94a3b8;"></div></div>
+                    <div class="detail-row"><div class="detail-label">สถานะ:</div><div class="detail-value" id="hd-status" style="font-weight: bold;"></div></div>
+                    <div style="margin-top: 15px;">
+                        <div style="color: var(--text-muted); font-weight: 500; margin-bottom: 8px;">เหตุผล / รายละเอียด:</div>
+                        <div id="hd-reason" style="background: rgba(0, 0, 0, 0.25); padding: 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); white-space: pre-wrap; color: #e2e8f0;"></div>
+                    </div>
+                    <div id="hd-action-zone" style="display: none; margin-top: 20px; padding-top: 15px; border-top: 1px dashed rgba(239, 68, 68, 0.3); text-align: right;">
+                        <button id="hd-admin-cancel-btn" class="reject-btn" style="background: #ef4444; color: white; width: 100%; padding: 10px;">
+                            <i class="fa-solid fa-ban"></i> ยกเลิกใบลานี้ (คืนโควต้าให้พนักงาน)
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button onclick="closeHistoryModal()" style="background: rgba(255,255,255,0.1); color: white;">ปิดหน้าต่าง</button>
+                </div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', historyModalHTML);
+    }
+
+    if (!document.getElementById('holiday-manager-modal')) {
+        const holidayModalHTML = `
+        <div id="holiday-manager-modal" class="modal">
+            <div class="modal-content holiday-modal-content" style="max-width: 750px !important; height: auto; max-height: 85vh;">
+                <div class="modal-header">
+                    <h2 id="holiday-modal-title"><i class="fa-solid fa-calendar-day"></i> จัดการวันหยุดประจำปี</h2>
+                    <span class="close-btn" onclick="closeHolidayModal()">×</span>
+                </div>
+                <div class="modal-body holiday-modal-body" style="padding-right: 10px;">
+                    <input type="hidden" id="edit-original-name">
+                    <input type="hidden" id="edit-original-date">
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                        <div style="flex: 1; min-width: 160px;">
+                            <label style="display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 5px;">วันที่หยุด</label>
+                            <input type="date" id="h-date" style="margin: 0;">
+                        </div>
+                        <div style="flex: 2; min-width: 200px;">
+                            <label style="display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 5px;">ชื่อวันหยุด</label>
+                            <input type="text" id="h-name" placeholder="เช่น วันสงกรานต์" style="margin: 0;">
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button id="btn-save-holiday" class="approve-btn" style="height: 42px;">เพิ่ม</button>
+                            <button id="btn-cancel-edit" style="display: none; height: 42px; background: rgba(255,255,255,0.1); color: white;">ยกเลิก</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive-wrapper">
+                        <table>
+                            <thead><tr><th style="width: 150px;">วันที่</th><th>ชื่อวันหยุด</th><th style="width: 140px; text-align: center;">จัดการ</th></tr></thead>
+                            <tbody id="holiday-modal-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button onclick="closeHolidayModal()" style="background: rgba(255,255,255,0.1); color: white;">ปิด</button>
+                </div>
+            </div>
+        </div>`;
+        document.body.insertAdjacentHTML('beforeend', holidayModalHTML);
+    }
 }
 
 async function initAdminApp() {
@@ -24,6 +109,7 @@ async function initAdminApp() {
         return;
     }
     
+    ensureAdminModalsExist();
     document.querySelector('.container').style.display = 'block';
     
     document.querySelectorAll(".tab-button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -46,9 +132,9 @@ async function initAdminApp() {
         });
     }); 
     document.getElementById("custom-search-btn")?.addEventListener('click', searchByCustomRange); 
-    document.getElementById("results-per-page")?.addEventListener("change", () => loadHistoryPage(1)); 
-    document.getElementById("prev-btn")?.addEventListener("click", () => loadHistoryPage(historyCurrentPage - 1)); 
-    document.getElementById("next-btn")?.addEventListener("click", () => loadHistoryPage(historyCurrentPage + 1));
+    document.getElementById("results-per-page")?.addEventListener("change", () => loadHistoryPage(1, currentFilteredUserId)); 
+    document.getElementById("prev-btn")?.addEventListener("click", () => loadHistoryPage(historyCurrentPage - 1, currentFilteredUserId)); 
+    document.getElementById("next-btn")?.addEventListener("click", () => loadHistoryPage(historyCurrentPage + 1, currentFilteredUserId));
     
     document.getElementById("add-user-btn")?.addEventListener('click', () => openUserModal()); 
     document.getElementById("sync-btn")?.addEventListener('click', handleSyncHR); 
@@ -179,6 +265,7 @@ async function saveBaseSaturday() {
 }
 
 function openHolidayModal(year) { 
+    ensureAdminModalsExist();
     currentManageYear = year; 
     document.getElementById('holiday-modal-title').innerText = `จัดการวันหยุดปี ${year}`; 
     document.getElementById('holiday-manager-modal').style.display = 'block'; 
@@ -187,7 +274,8 @@ function openHolidayModal(year) {
 }
 
 function closeHolidayModal() { 
-    document.getElementById('holiday-manager-modal').style.display = 'none'; 
+    const modal = document.getElementById('holiday-manager-modal');
+    if (modal) modal.style.display = 'none'; 
     loadHolidayYears(); 
 }
 
@@ -228,10 +316,13 @@ function resetHolidayForm() {
     document.getElementById('edit-original-name').value = ''; 
     document.getElementById('edit-original-date').value = ''; 
     const btn = document.getElementById('btn-save-holiday'); 
-    btn.innerText = 'เพิ่ม'; 
-    btn.classList.add('approve-btn'); 
-    btn.classList.remove('edit-btn'); 
-    document.getElementById('btn-cancel-edit').style.display = 'none'; 
+    if (btn) {
+        btn.innerText = 'เพิ่ม'; 
+        btn.classList.add('approve-btn'); 
+        btn.classList.remove('edit-btn'); 
+    }
+    const cancelBtn = document.getElementById('btn-cancel-edit');
+    if (cancelBtn) cancelBtn.style.display = 'none'; 
 }
 
 async function saveHolidayLogic() {
@@ -259,7 +350,9 @@ async function saveHolidayLogic() {
         } else { 
             Swal.fire('Error', res.message, 'error'); 
         } 
-    } catch(e) {}
+    } catch(e) {
+        btn.disabled = false;
+    }
 }
 
 function deleteHolidayFunc(date, name) {
@@ -407,6 +500,7 @@ function renderSummaryPage(page) {
 }
 
 function showUserHistoryOnClick(userId, fullName) { 
+    currentFilteredUserId = userId;
     document.getElementById('history-header').innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i> ประวัติ: <span style="color:var(--primary)">${fullName}</span>`; 
     const selectedYear = document.getElementById("report-year-select").value || new Date().getFullYear(); 
     currentSearchStartDate = `${selectedYear}-01-01`; 
@@ -417,6 +511,7 @@ function showUserHistoryOnClick(userId, fullName) {
 }
 
 function quickSearch(period, element) { 
+    currentFilteredUserId = null;
     document.querySelectorAll('.quick-filter-controls button').forEach(btn => btn.classList.remove('active')); 
     if (element) element.classList.add('active'); 
     document.getElementById('custom-range-controls').style.display = 'none'; 
@@ -441,11 +536,13 @@ function toggleCustomRange(element) {
 }
 
 function searchByCustomRange() { 
+    currentFilteredUserId = null;
     const startDate = document.getElementById("search-start").value; 
     const endDate = document.getElementById("search-end").value; 
     if (!startDate || !endDate) { Swal.fire('','เลือกช่วงวันให้ครบ','warning'); return; } 
     currentSearchStartDate = startDate; 
     currentSearchEndDate = endDate; 
+    document.getElementById('history-header').innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i> ประวัติการลา`; 
     loadHistoryPage(1, null); 
 }
 
@@ -502,7 +599,10 @@ function displayHistory(response) {
 }
 
 function openHistoryDetail(index) {
-    const item = currentHistoryList[index]; if(!item) return;
+    ensureAdminModalsExist();
+    const item = currentHistoryList[index]; 
+    if (!item) return;
+
     document.getElementById('hd-id').innerText = item.requestID; 
     document.getElementById('hd-name').innerText = item.fullName; 
     document.getElementById('hd-type').innerText = item.leaveType + (item.leaveUnit ? ` (${item.leaveUnit})` : ''); 
@@ -512,7 +612,7 @@ function openHistoryDetail(index) {
     document.getElementById('hd-deduct-dates').innerText = item.deductionDates || "-";
     
     const holZone = document.getElementById('hd-holiday-zone'); 
-    if(item.holidayCount > 0) { 
+    if (item.holidayCount > 0) { 
         holZone.style.display = 'block'; 
         document.getElementById('hd-total-holidays').innerText = item.holidayCount + " วัน"; 
         document.getElementById('hd-holiday-found').innerText = item.holidayFound || "-"; 
@@ -538,7 +638,8 @@ function openHistoryDetail(index) {
 }
 
 function closeHistoryModal() { 
-    document.getElementById('history-detail-modal').style.display = 'none'; 
+    const modal = document.getElementById('history-detail-modal');
+    if (modal) modal.style.display = 'none'; 
 }
 
 function adminCancelApprovedLeave(requestID, fullName) { 
@@ -547,16 +648,23 @@ function adminCancelApprovedLeave(requestID, fullName) {
         text: `ของ ${fullName} (ID: ${requestID})`, 
         icon: 'warning', 
         showCancelButton: true, 
-        confirmButtonColor: '#d33' 
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'ยืนยันยกเลิก',
+        cancelButtonText: 'ปิด'
     }).then(async r => { 
         if(r.isConfirmed) { 
             closeHistoryModal(); 
-            Swal.fire({title:'กำลังประมวลผล', didOpen:()=>Swal.showLoading()}); 
+            Swal.fire({title:'กำลังประมวลผล', allowOutsideClick: false, didOpen:()=>Swal.showLoading()}); 
             try { 
                 const res = await apiCall('adminCancelLeave', requestID); 
-                Swal.fire('เรียบร้อย', res.message, res.success?'success':'error'); 
-                if (res.success) { loadSummaryReport(); loadHistoryPage(historyCurrentPage); } 
-            } catch(e){} 
+                Swal.fire(res.success ? 'เรียบร้อย' : 'ผิดพลาด', res.message, res.success ? 'success' : 'error'); 
+                if (res.success) { 
+                    loadSummaryReport(); 
+                    loadHistoryPage(historyCurrentPage, currentFilteredUserId); 
+                } 
+            } catch(e){
+                Swal.fire('Error', e.message, 'error');
+            } 
         } 
     });
 }

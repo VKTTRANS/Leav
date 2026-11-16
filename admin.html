@@ -22,6 +22,7 @@
       th { background: rgba(16, 185, 129, 0.1); padding: 15px; text-align: left; font-weight: 600; color: var(--primary); border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
       td { padding: 14px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle; }
       tbody tr:nth-child(even) { background-color: rgba(255, 255, 255, 0.03); } tbody tr:hover { background-color: rgba(16, 185, 129, 0.15) !important; transition: background 0.2s ease; }
+      .clickable-row { cursor: pointer; }
       .truncate-cell { max-width: 250px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #cbd5e1; }
       .date-col { font-family: monospace; color: var(--text-muted); font-size: 0.95em; }
       table a { text-decoration: none; color: inherit; cursor: pointer; transition: 0.2s; } table a:hover { color: var(--primary); text-shadow: 0 0 5px rgba(16, 185, 129, 0.5); }
@@ -36,7 +37,7 @@
       .custom-range-wrapper { display: none; margin-top: 15px; align-items: center; gap: 10px; flex-wrap: wrap; }
       .pagination-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; flex-wrap: wrap; gap: 15px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; }
       .holiday-modal-content { max-width: 1100px !important; height: 85vh; display: flex; flex-direction: column; } .holiday-modal-body { flex: 1; overflow-y: auto; }
-      .detail-row { display: flex; border-bottom: 1px solid rgba(255,255,255,0.05); padding: 12px 0; } .detail-label { width: 120px; color: var(--text-muted); font-weight: 500; } .detail-value { flex: 1; color: white; }
+      .detail-row { display: flex; border-bottom: 1px solid rgba(255,255,255,0.05); padding: 12px 0; } .detail-label { width: 130px; color: var(--text-muted); font-weight: 500; flex-shrink: 0; } .detail-value { flex: 1; color: white; word-break: break-word; }
       .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; } .year-card { background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: 0.3s; } .year-card:hover { border-color: var(--primary); background: rgba(16, 185, 129, 0.05); transform: translateY(-5px); } .year-card h3 { margin: 0; color: var(--primary); font-size: 1.5rem; }
       .status-bar { padding: 8px 15px; border-radius: 50px; font-size: 0.9rem; display: none; } .status-bar.success { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #059669; } .status-bar.error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #7f1d1d; }
     </style>
@@ -156,7 +157,7 @@
              <h3 style="color:var(--primary); margin-top:0;"><i class="fa-solid fa-calendar-day"></i> จัดการวันหยุดประจำปี</h3>
              <p style="color: var(--text-muted);">เลือกปีเพื่อเพิ่มหรือแก้ไขวันหยุด:</p>
              <div id="year-grid" class="year-grid">
-                <div class="year-card" style="border: 2px dashed var(--glass-border); display:flex; align-items:center; justify-content:center;" onclick="document.getElementById('holiday-manager-modal').style.display='block'; openHolidayModal(new Date().getFullYear());"><span style="font-size:2em; color:var(--text-muted);">+</span></div>
+                <div class="year-card" style="border: 2px dashed var(--glass-border); display:flex; align-items:center; justify-content:center;" onclick="openHolidayModal(new Date().getFullYear());"><span style="font-size:2em; color:var(--text-muted);">+</span></div>
              </div>
           </div>
           <div class="controls" style="border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05);">
@@ -168,19 +169,17 @@
       </div>
     </div>
 
-<!-- Modals -->
+    <!-- Modal 1: จัดการผู้ใช้งาน -->
     <div id="user-modal" class="modal">
-        <div class="modal-content" style="max-width: 700px;"> <!-- ขยายความกว้างเป็น 700px -->
+        <div class="modal-content" style="max-width: 700px;">
             <div class="modal-header">
                 <h2 id="modal-title"></h2>
-                <span class="close-btn">&times;</span>
+                <span class="close-btn">×</span>
             </div>
             
-            <!-- เพิ่ม Scrollbar ภายใน เผื่อจอเล็ก -->
             <div class="modal-body" style="max-height: 65vh; overflow-y: auto; overflow-x: hidden; padding-right: 15px;">
                 <input type="hidden" id="user-id-edit">
                 
-                <!-- จัดเรียงแบบ 2 คอลัมน์ -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 15px;">
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>ชื่อ-สกุล:</label>
@@ -219,7 +218,6 @@
                     </div>
                 </div>
 
-                <!-- สวิตช์สิทธิ์เรียงแบบ 2 คอลัมน์ -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
                     <div class="switch-container" style="margin-bottom: 0;">
                         <span class="switch-label">ทำงานเสาร์เว้นเสาร์</span>
@@ -235,6 +233,124 @@
             <div class="modal-footer">
                 <button id="modal-cancel-btn" style="background:rgba(255,255,255,0.1); color:white;">ยกเลิก</button>
                 <button class="approve-btn" id="modal-save-btn">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: รายละเอียดประวัติการลา (ที่หายไปจนทำให้คลิกแล้ว Error) -->
+    <div id="history-detail-modal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-file-lines"></i> รายละเอียดใบลา</h2>
+                <span class="close-btn" onclick="closeHistoryModal()">×</span>
+            </div>
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto; padding-right: 10px;">
+                <div class="detail-row">
+                    <div class="detail-label">รหัสอ้างอิง:</div>
+                    <div class="detail-value" id="hd-id" style="font-family: monospace; color: #93c5fd;"></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">ชื่อ-สกุล:</div>
+                    <div class="detail-value" id="hd-name" style="font-weight: 600;"></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">ประเภทการลา:</div>
+                    <div class="detail-value" id="hd-type"></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">ช่วงเวลา:</div>
+                    <div class="detail-value" id="hd-date-range"></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">สถานที่:</div>
+                    <div class="detail-value" id="hd-location"></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">จำนวนวันจริง:</div>
+                    <div class="detail-value" id="hd-actual-days" style="font-weight: bold; color: #10b981;"></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">วันที่ทำรายการ/หัก:</div>
+                    <div class="detail-value" id="hd-deduct-dates" style="font-size: 0.9em; color: #cbd5e1;"></div>
+                </div>
+
+                <div id="hd-holiday-zone" style="display: none; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); padding: 12px; border-radius: 10px; margin: 12px 0;">
+                    <div style="display: flex; justify-content: space-between; color: #fca5a5; font-weight: 600; margin-bottom: 5px;">
+                        <span>วันหยุดคั่นระหว่างลา:</span>
+                        <span id="hd-total-holidays"></span>
+                    </div>
+                    <div style="font-size: 0.85em; color: #fca5a5;">
+                        <span>รายการวันหยุด: </span>
+                        <span id="hd-holiday-found"></span>
+                    </div>
+                </div>
+
+                <div class="detail-row">
+                    <div class="detail-label">ยื่นเมื่อ:</div>
+                    <div class="detail-value" id="hd-timestamp" style="font-size: 0.9em; color: #94a3b8;"></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">สถานะ:</div>
+                    <div class="detail-value" id="hd-status" style="font-weight: bold;"></div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <div style="color: var(--text-muted); font-weight: 500; margin-bottom: 8px;">เหตุผล / รายละเอียด:</div>
+                    <div id="hd-reason" style="background: rgba(0, 0, 0, 0.25); padding: 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); white-space: pre-wrap; color: #e2e8f0;"></div>
+                </div>
+
+                <div id="hd-action-zone" style="display: none; margin-top: 20px; padding-top: 15px; border-top: 1px dashed rgba(239, 68, 68, 0.3); text-align: right;">
+                    <button id="hd-admin-cancel-btn" class="reject-btn" style="background: #ef4444; color: white; width: 100%; padding: 10px;">
+                        <i class="fa-solid fa-ban"></i> ยกเลิกใบลานี้ (คืนโควต้าให้พนักงาน)
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeHistoryModal()" style="background: rgba(255,255,255,0.1); color: white;">ปิดหน้าต่าง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: จัดการวันหยุดประจำปี -->
+    <div id="holiday-manager-modal" class="modal">
+        <div class="modal-content holiday-modal-content" style="max-width: 750px !important; height: auto; max-height: 85vh;">
+            <div class="modal-header">
+                <h2 id="holiday-modal-title"><i class="fa-solid fa-calendar-day"></i> จัดการวันหยุดประจำปี</h2>
+                <span class="close-btn" onclick="closeHolidayModal()">×</span>
+            </div>
+            <div class="modal-body holiday-modal-body" style="padding-right: 10px;">
+                <input type="hidden" id="edit-original-name">
+                <input type="hidden" id="edit-original-date">
+                
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border);">
+                    <div style="flex: 1; min-width: 160px;">
+                        <label style="display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 5px;">วันที่หยุด</label>
+                        <input type="date" id="h-date" style="margin: 0;">
+                    </div>
+                    <div style="flex: 2; min-width: 200px;">
+                        <label style="display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 5px;">ชื่อวันหยุด</label>
+                        <input type="text" id="h-name" placeholder="เช่น วันสงกรานต์" style="margin: 0;">
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button id="btn-save-holiday" class="approve-btn" style="height: 42px;">เพิ่ม</button>
+                        <button id="btn-cancel-edit" style="display: none; height: 42px; background: rgba(255,255,255,0.1); color: white;">ยกเลิก</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 150px;">วันที่</th>
+                                <th>ชื่อวันหยุด</th>
+                                <th style="width: 140px; text-align: center;">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holiday-modal-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeHolidayModal()" style="background: rgba(255,255,255,0.1); color: white;">ปิด</button>
             </div>
         </div>
     </div>
