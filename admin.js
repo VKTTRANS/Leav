@@ -138,6 +138,7 @@ async function initAdminApp() {
     
     document.getElementById("add-user-btn")?.addEventListener('click', () => openUserModal()); 
     document.getElementById("sync-btn")?.addEventListener('click', handleSyncHR); 
+    document.getElementById("user-status-filter")?.addEventListener("change", filterUsersTable);
     document.getElementById("user-search-input")?.addEventListener("keyup", filterUsersTable); 
     document.getElementById("users-page-size")?.addEventListener("change", () => renderUsersTable(1)); 
     document.getElementById("users-prev-btn")?.addEventListener("click", () => renderUsersTable(usersCurrentPage - 1)); 
@@ -187,7 +188,7 @@ function showTab(tabName) {
 function handleSyncHR() {
     Swal.fire({ 
         title: 'ยืนยันการดึงข้อมูล?', 
-        html: `<div style="text-align:left; font-size:0.95em;">ระบบจะเชื่อมต่อ <b>HR Database</b> เพื่อ:<ul style="margin-top:5px; margin-bottom:5px; padding-left:20px;"><li>ดึงพนักงาน Active ที่ยังไม่มีในระบบ</li><li>คำนวณวันลาตามอายุงาน</li><li>อัปเดตสถานะ Resigned</li></ul></div>`, 
+        html: `<div style="text-align:left; font-size:0.95em;">ระบบจะเชื่อมต่อ <b>HR Database</b> เพื่อ:<ul style="margin-top:5px; margin-bottom:5px; padding-left:20px;"><li>ดึงรหัสพนักงาน Active จาก HR อัตโนมัติ</li><li>รองรับคนลาออกแล้วเข้าใหม่ด้วยรหัสใหม่</li><li>ระงับรหัสเก่าที่ลาออกหรือไม่มีใน HR</li></ul></div>`, 
         icon: 'question', 
         showCancelButton: true, 
         confirmButtonText: 'เริ่มดึงข้อมูล', 
@@ -200,8 +201,12 @@ function handleSyncHR() {
             Swal.fire({ title: 'กำลังประมวลผล...', text: 'กรุณารอสักครู่', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try { 
                 const res = await apiCall('syncUsersFromHR'); 
-                if (res.success) { Swal.fire('สำเร็จ!', res.message, 'success'); loadUsers(); } 
-                else { Swal.fire('เกิดข้อผิดพลาด', res.message, 'error'); } 
+                if (res.success) { 
+                    Swal.fire('สำเร็จ!', res.message, 'success'); 
+                    loadUsers(); 
+                } else { 
+                    Swal.fire('เกิดข้อผิดพลาด', res.message, 'error'); 
+                } 
             } catch(err) { 
                 Swal.fire('Error', err.message, 'error'); 
             }
@@ -680,10 +685,18 @@ async function loadUsers() {
 
 function filterUsersTable() { 
     const filter = document.getElementById('user-search-input').value.toLowerCase(); 
+    const statusFilter = document.getElementById('user-status-filter')?.value || 'Active';
+
     filteredUsersData = allUsersData.filter(user => { 
         const uID = String(user.userID || "").toLowerCase(); 
+        const uUsername = String(user.username || "").toLowerCase();
         const uName = String(user.fullName || "").toLowerCase(); 
-        return uID.includes(filter) || uName.includes(filter); 
+        const uNick = String(user.nickname || "").toLowerCase();
+        const uStatus = (user.status === 'Disabled') ? 'Disabled' : 'Active';
+
+        const matchText = uID.includes(filter) || uUsername.includes(filter) || uName.includes(filter) || uNick.includes(filter);
+        const matchStatus = (statusFilter === 'ALL') || (uStatus === statusFilter);
+        return matchText && matchStatus; 
     }); 
     renderUsersTable(1); 
 }
