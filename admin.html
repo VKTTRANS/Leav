@@ -17,7 +17,7 @@
       @keyframes slideUp { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
       .page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 15px; }
       .page-header h2 { margin: 0; font-size: 1.3rem; color: var(--primary); }
-      .table-responsive-wrapper { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; overflow: hidden; box-shadow: var(--glass-shadow); }
+      .table-responsive-wrapper { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; overflow-x: auto; box-shadow: var(--glass-shadow); }
       table { width: 100%; border-collapse: collapse; color: var(--text-main); }
       th { background: rgba(16, 185, 129, 0.1); padding: 15px; text-align: left; font-weight: 600; color: var(--primary); border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
       td { padding: 14px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle; }
@@ -30,7 +30,7 @@
       button:active { transform: scale(0.96); }
       .approve-btn { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2); } .approve-btn:hover { background: var(--primary-dark); }
       .reject-btn, .delete-btn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); } .reject-btn:hover, .delete-btn:hover { background: var(--danger); color: white; }
-      .edit-btn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); } .edit-btn:hover { background: var(--warning); color: black; }
+      .edit-btn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); } .edit-btn:hover { background: #f59e0b; color: black; }
       .action-buttons { margin-top: 20px; display: flex; gap: 10px; }
       .controls { background: var(--glass-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border); margin-bottom: 20px; }
       .quick-filter-controls { display: flex; flex-wrap: wrap; gap: 8px; } .quick-filter-controls button { background: rgba(255,255,255,0.05); color: var(--text-muted); border-radius: 50px; padding: 6px 14px; font-size: 0.9rem; } .quick-filter-controls button.active { background: var(--primary); color: white; }
@@ -40,6 +40,15 @@
       .detail-row { display: flex; border-bottom: 1px solid rgba(255,255,255,0.05); padding: 12px 0; } .detail-label { width: 130px; color: var(--text-muted); font-weight: 500; flex-shrink: 0; } .detail-value { flex: 1; color: white; word-break: break-word; }
       .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; } .year-card { background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: 0.3s; } .year-card:hover { border-color: var(--primary); background: rgba(16, 185, 129, 0.05); transform: translateY(-5px); } .year-card h3 { margin: 0; color: var(--primary); font-size: 1.5rem; }
       .status-bar { padding: 8px 15px; border-radius: 50px; font-size: 0.9rem; display: none; } .status-bar.success { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #059669; } .status-bar.error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #7f1d1d; }
+      .mp-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+      .mp-stat-card { background: rgba(15, 23, 42, 0.75); border: 1px solid var(--glass-border); border-radius: 12px; padding: 14px 16px; }
+      .mp-stat-card .mp-val { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+      .mp-stat-card .mp-lbl { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+      .badge-mp { display: inline-block; padding: 4px 10px; border-radius: 50px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+      .badge-ready { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+      .badge-notready { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+      .badge-leave { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+      .badge-noresp { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
     </style>
 </head>
 <body>
@@ -58,7 +67,7 @@
           <button class="tab-button" data-tab="users"><i class="fa-solid fa-users"></i> ผู้ใช้งาน</button>
           <button class="tab-button" data-tab="settings"><i class="fa-solid fa-gear"></i> ตั้งค่า</button>
       </div>
-      
+
       <div id="pending" class="tab-content active" data-loaded="false">
           <div class="page-header">
             <h2><i class="fa-solid fa-hourglass-half"></i> รายการรออนุมัติ</h2>
@@ -76,8 +85,67 @@
               </table>
           </div>
       </div>
-      
+
       <div id="reports" class="tab-content">
+          <div class="page-header">
+              <h2><i class="fa-solid fa-people-group"></i> สรุป Manpower ช่วงวันหยุดยาว / เทศกาล</h2>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                  <select id="manpower-campaign-select" style="width:220px;"></select>
+                  <select id="manpower-location-filter" style="width:220px;">
+                      <option value="ALL">ทุกลาน</option>
+                  </select>
+                  <select id="manpower-group-filter" style="width:180px;">
+                      <option value="ALL">แสดงทุกกลุ่ม</option>
+                      <option value="ready_work">พร้อมรับงาน</option>
+                      <option value="not_ready">ไม่พร้อมรับงาน</option>
+                      <option value="extra_leave">ลาเพิ่ม (ก่อน/หลัง)</option>
+                      <option value="no_response">ยังไม่ตอบแผน</option>
+                  </select>
+                  <input type="text" id="manpower-search-input" placeholder="ค้นหาชื่อ, รหัส..." style="width:170px;">
+                  <button class="approve-btn" id="load-manpower-btn" style="height:42px;"><i class="fa-solid fa-rotate"></i> โหลดสรุป</button>
+              </div>
+          </div>
+
+          <div class="mp-stats-grid">
+              <div class="mp-stat-card" style="border-color:rgba(16,185,129,0.4);">
+                  <div class="mp-val" id="mp-stat-ready" style="color:#6ee7b7;">0</div>
+                  <div class="mp-lbl">พร้อมรับงาน</div>
+              </div>
+              <div class="mp-stat-card" style="border-color:rgba(148,163,184,0.35);">
+                  <div class="mp-val" id="mp-stat-notready" style="color:#cbd5e1;">0</div>
+                  <div class="mp-lbl">ไม่พร้อมรับงาน</div>
+              </div>
+              <div class="mp-stat-card" style="border-color:rgba(245,158,11,0.4);">
+                  <div class="mp-val" id="mp-stat-leave" style="color:#fcd34d;">0</div>
+                  <div class="mp-lbl">ลาเพิ่ม (ก่อน/หลัง)</div>
+              </div>
+              <div class="mp-stat-card" style="border-color:rgba(239,68,68,0.35);">
+                  <div class="mp-val" id="mp-stat-noresp" style="color:#fca5a5;">0</div>
+                  <div class="mp-lbl">ยังไม่ตอบแผน</div>
+              </div>
+          </div>
+
+          <div class="table-responsive-wrapper" style="margin-bottom:30px;">
+              <table id="manpower-table">
+                  <thead>
+                      <tr>
+                          <th style="width:95px;">รหัส</th>
+                          <th>ชื่อ-สกุล</th>
+                          <th>ลาน / สถานที่</th>
+                          <th>สถานะ / แผนเทศกาล</th>
+                          <th>แยกประเภทการลา</th>
+                          <th style="width:90px;">รวมวันลา</th>
+                          <th>รายละเอียดช่วงวันลา / หมายเหตุ</th>
+                      </tr>
+                  </thead>
+                  <tbody id="manpower-tbody">
+                      <tr><td colspan="7" style="text-align:center; padding:25px; color:#94a3b8;">เลือกเทศกาลแล้วกดโหลดสรุป</td></tr>
+                  </tbody>
+              </table>
+          </div>
+
+          <hr style="margin: 30px 0; border-color:var(--glass-border);">
+
           <div class="page-header">
               <h2><i class="fa-solid fa-file-invoice"></i> สรุปยอดการลา</h2>
               <div style="display:flex; gap:10px;"><select id="report-year-select"></select><input type="text" id="summary-search-input" placeholder="ค้นหาชื่อ..." style="width:200px;"></div>
@@ -102,7 +170,7 @@
               <div style="width: 100%; color: var(--text-muted); font-size: 0.85em; margin-top: 5px;">* เลือกช่วงเวลาได้อิสระ ระบบจะแจกแจงข้อมูลแบบรายวัน</div>
           </div>
           <hr style="margin: 30px 0; border-color:var(--glass-border);">
-          
+
           <h2 id="history-header"><i class="fa-solid fa-clock-rotate-left"></i> ประวัติการลา</h2>
           <div class="controls">
             <div class="quick-filter-controls">
@@ -110,7 +178,7 @@
             </div>
             <div id="custom-range-controls" class="custom-range-wrapper"><span style="color:var(--text-muted);">ตั้งแต่</span><input type="date" id="search-start"><span style="color:var(--text-muted);">ถึง</span><input type="date" id="search-end"><button class="approve-btn" id="custom-search-btn">ค้นหา</button></div>
           </div>
-          
+
           <div class="table-responsive-wrapper">
               <table class="responsive-table" id="history-table">
                   <thead><tr><th style="width: 100px;">ID</th><th>ชื่อ-สกุล</th><th>ประเภท</th> <th style="width: 140px;">เริ่ม</th><th style="width: 140px;">สิ้นสุด</th><th style="min-width: 250px;">สาเหตุการลา</th> </tr></thead>
@@ -122,7 +190,7 @@
              <div class="page-nav"><span id="page-info" style="margin-right:10px; color:var(--text-muted);"></span><button id="prev-btn"><i class="fa-solid fa-chevron-left"></i></button><button id="next-btn"><i class="fa-solid fa-chevron-right"></i></button></div>
           </div>
       </div>
-      
+
       <div id="users" class="tab-content">
           <div class="page-header">
             <h2><i class="fa-solid fa-users-gear"></i> จัดการผู้ใช้งาน</h2>
@@ -148,8 +216,51 @@
               <div class="page-nav"><span id="users-page-info" style="margin-right:10px; color:var(--text-muted);"></span><button id="users-prev-btn"><i class="fa-solid fa-chevron-left"></i></button><button id="users-next-btn"><i class="fa-solid fa-chevron-right"></i></button></div>
           </div>
       </div>
-      
+
       <div id="settings" class="tab-content">
+          <div class="controls" style="background: rgba(16, 185, 129, 0.06); border-color: rgba(16, 185, 129, 0.35);">
+             <h3 style="color:#6ee7b7; margin-top:0;"><i class="fa-solid fa-calendar-plus"></i> กำหนดช่วงวันหยุดยาว / เทศกาล (Popup หน้า User)</h3>
+             <p style="color: var(--text-muted); font-size: 0.9em; margin-top:0;">กำหนดวันหยุดยาวของแต่ละเทศกาล ระบบจะแสดง Popup หน้า User ล่วงหน้า 30 วันจนถึงวันสิ้นสุดเทศกาล (ไม่กระทบวันลาปกติ)</p>
+             <input type="hidden" id="camp-id-edit">
+             <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:15px;">
+                <div style="flex:2; min-width:200px;">
+                    <label style="display:block; color:var(--text-muted); font-size:0.85em; margin-bottom:5px;">ชื่อเทศกาล</label>
+                    <input type="text" id="camp-name" placeholder="เช่น ปีใหม่ 2570, สงกรานต์ 2570">
+                </div>
+                <div style="flex:1; min-width:160px;">
+                    <label style="display:block; color:var(--text-muted); font-size:0.85em; margin-bottom:5px;">วันเริ่มวันหยุดยาว</label>
+                    <input type="date" id="camp-start">
+                </div>
+                <div style="flex:1; min-width:160px;">
+                    <label style="display:block; color:var(--text-muted); font-size:0.85em; margin-bottom:5px;">วันสิ้นสุดวันหยุดยาว</label>
+                    <input type="date" id="camp-end">
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; padding-bottom:10px;">
+                    <input type="checkbox" id="camp-active" checked style="width:18px; height:18px;">
+                    <label for="camp-active" style="margin:0; cursor:pointer; color:#e2e8f0; font-size:0.9em;">เปิดแสดง Popup</label>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button class="approve-btn" id="btn-save-campaign" style="height:44px;"><i class="fa-solid fa-check"></i> ยืนยันเทศกาล</button>
+                    <button id="btn-cancel-campaign" style="display:none; height:44px; background:rgba(255,255,255,0.1); color:white;">ยกเลิก</button>
+                </div>
+             </div>
+             <div class="table-responsive-wrapper">
+                <table id="holiday-campaigns-table">
+                    <thead>
+                        <tr>
+                            <th>ชื่อเทศกาล</th>
+                            <th>ช่วงวันหยุดยาว</th>
+                            <th>สถานะ Popup</th>
+                            <th style="width:210px; text-align:center;">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="holiday-campaigns-tbody">
+                        <tr><td colspan="4" style="text-align:center; padding:20px; color:#94a3b8;">กำลังโหลด...</td></tr>
+                    </tbody>
+                </table>
+             </div>
+          </div>
+
           <div class="controls" style="background: rgba(59, 130, 246, 0.05); border-color: rgba(59, 130, 246, 0.3);">
              <h3 style="color:#93c5fd; margin-top:0;"><i class="fa-solid fa-calendar-week"></i> ตั้งค่าเสาร์หยุดตั้งต้น (สำหรับเสาร์เว้นเสาร์)</h3>
              <p style="color: var(--text-muted); font-size: 0.9em;">กำหนดวันเสาร์หยุดครั้งแรกของปี เพื่อให้ระบบคำนวณวันหยุดเสาร์เว้นเสาร์ถัดไปอัตโนมัติ</p>
@@ -180,10 +291,10 @@
                 <h2 id="modal-title"></h2>
                 <span class="close-btn">×</span>
             </div>
-            
+
             <div class="modal-body" style="max-height: 65vh; overflow-y: auto; overflow-x: hidden; padding-right: 15px;">
                 <input type="hidden" id="user-id-edit">
-                
+
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 15px;">
                     <div class="form-group" style="margin-bottom: 0;">
                         <label>ชื่อ-สกุล:</label>
@@ -233,7 +344,7 @@
                     </div>
                 </div>
             </div>
-            
+
             <div class="modal-footer">
                 <button id="modal-cancel-btn" style="background:rgba(255,255,255,0.1); color:white;">ยกเลิก</button>
                 <button class="approve-btn" id="modal-save-btn">บันทึก</button>
@@ -322,7 +433,7 @@
             <div class="modal-body holiday-modal-body" style="padding-right: 10px;">
                 <input type="hidden" id="edit-original-name">
                 <input type="hidden" id="edit-original-date">
-                
+
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border);">
                     <div style="flex: 1; min-width: 160px;">
                         <label style="display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 5px;">วันที่หยุด</label>
@@ -356,7 +467,7 @@
             </div>
         </div>
     </div>
-    
+
     <script src="api.js"></script>
     <script src="admin.js"></script>
 </body>

@@ -2,10 +2,20 @@ let userDetails = {};
 let holidayDataMap = [];
 let myHistoryData = [];
 let needFutureSwapDate = false;
+let activeHolidayCampaign = null;
+let allLocationsList = [];
+
+const HOLIDAY_CHOICE_LABELS = {
+    READY_WORK: '1. หยุดตามวันหยุด พร้อมรับงาน',
+    NOT_READY: '2. หยุดตามวันหยุด ไม่พร้อมรับงาน',
+    LEAVE_BEFORE: '3. ลาก่อนวันหยุด (ให้ลงลาเลย)',
+    LEAVE_AFTER: '4. ลาหลังวันหยุด (ให้ลงลาเลย)',
+    LEAVE_BOTH: '5. ลาก่อนและหลัง'
+};
 
 function handleLogout() {
     localStorage.removeItem('sessionToken');
-    localStorage.removeItem('userRole'); 
+    localStorage.removeItem('userRole');
     sessionStorage.removeItem('leaveRulesRead');
     window.location.href = "login.html";
 }
@@ -19,12 +29,12 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>`;
         return;
     }
-    
+
     if (localStorage.getItem('userRole') === 'admin') {
         window.location.replace('admin.html');
         return;
     }
-    
+
     injectMobileStyles();
     injectCaptureTemplate();
     createModalOnTheFly();
@@ -38,7 +48,7 @@ function injectCaptureTemplate() {
     if (document.getElementById('hidden-capture-frame')) {
         return;
     }
-    
+
     const div = document.createElement('div');
     div.id = 'hidden-capture-frame';
     div.style.cssText = `position: fixed; top: 0; left: -9999px; width: 375px; min-height: 500px; background-color: white; border: 4px solid #10b981; border-radius: 20px; padding: 25px; box-sizing: border-box; font-family: 'Prompt', sans-serif; color: #333; z-index: 1;`;
@@ -69,28 +79,28 @@ function injectMobileStyles() {
 
 function injectFlatpickr() {
     const css = document.createElement('link');
-    css.rel = 'stylesheet'; 
-    css.href = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css'; 
+    css.rel = 'stylesheet';
+    css.href = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css';
     document.head.appendChild(css);
-    
-    const script = document.createElement('script'); 
-    script.src = 'https://cdn.jsdelivr.net/npm/flatpickr'; 
+
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/flatpickr';
     document.head.appendChild(script);
 
     script.onload = () => {
         const langScript = document.createElement('script');
         langScript.src = 'https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js';
         document.head.appendChild(langScript);
-        
+
         langScript.onload = () => {
             document.querySelectorAll('input[type="date"]').forEach(input => {
                 flatpickr(input, {
-                    locale: "th", 
-                    disableMobile: true, 
+                    locale: "th",
+                    disableMobile: true,
                     dateFormat: "Y-m-d",
-                    onChange: function() { 
-                        input.dispatchEvent(new Event('change')); 
-                        manageFormLogic(); 
+                    onChange: function () {
+                        input.dispatchEvent(new Event('change'));
+                        manageFormLogic();
                     }
                 });
             });
@@ -99,10 +109,10 @@ function injectFlatpickr() {
 }
 
 function initCustomSelects() {
-    const overlay = document.createElement('div'); 
+    const overlay = document.createElement('div');
     overlay.className = 'cs-overlay';
-    
-    const sheet = document.createElement('div'); 
+
+    const sheet = document.createElement('div');
     sheet.className = 'cs-sheet';
     sheet.innerHTML = `
         <div class="cs-header">
@@ -111,21 +121,21 @@ function initCustomSelects() {
         </div>
         <div class="cs-options" id="cs-options"></div>
     `;
-    
-    document.body.appendChild(overlay); 
+
+    document.body.appendChild(overlay);
     document.body.appendChild(sheet);
 
-    function closeSheet() { 
-        overlay.classList.remove('active'); 
-        sheet.classList.remove('active'); 
+    function closeSheet() {
+        overlay.classList.remove('active');
+        sheet.classList.remove('active');
     }
-    
-    overlay.addEventListener('click', closeSheet); 
+
+    overlay.addEventListener('click', closeSheet);
     document.getElementById('cs-close').addEventListener('click', closeSheet);
 
     document.querySelectorAll('.form-group select').forEach(select => {
         select.style.display = 'none';
-        const fakeInput = document.createElement('div'); 
+        const fakeInput = document.createElement('div');
         fakeInput.className = 'fake-select';
 
         const updateText = () => {
@@ -143,7 +153,7 @@ function initCustomSelects() {
             const labelEl = select.parentNode.querySelector('label');
             let titleText = labelEl ? labelEl.innerHTML.replace(/\<span.*\<\/span\>/g, '').replace(/\<i.*\<\/i\>/g, '').trim() : 'เลือกข้อมูล';
             document.getElementById('cs-title').innerText = titleText;
-            
+
             const optionsContainer = document.getElementById('cs-options');
             optionsContainer.innerHTML = '';
 
@@ -157,17 +167,199 @@ function initCustomSelects() {
                     <span>${opt.text}</span>
                     ${select.value === opt.value ? '<i class="fa-solid fa-circle-check"></i>' : ''}
                 `;
-                optDiv.onclick = () => { 
-                    select.value = opt.value; 
-                    select.dispatchEvent(new Event('change')); 
-                    closeSheet(); 
+                optDiv.onclick = () => {
+                    select.value = opt.value;
+                    select.dispatchEvent(new Event('change'));
+                    closeSheet();
                 };
                 optionsContainer.appendChild(optDiv);
             });
-            overlay.classList.add('active'); 
+            overlay.classList.add('active');
             sheet.classList.add('active');
         });
     });
+}
+
+function isCampaignInPopupWindow_(camp) {
+    if (!camp || !camp.enabled || !camp.startDate || !camp.endDate) return false;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const sp = String(camp.startDate).split('-').map(Number);
+    const ep = String(camp.endDate).split('-').map(Number);
+    if (sp.length !== 3 || ep.length !== 3) return false;
+
+    const windowStart = new Date(sp[0], sp[1] - 1, sp[2] - 30);
+    const endObj = new Date(ep[0], ep[1] - 1, ep[2]);
+    return today >= windowStart && today <= endObj;
+}
+
+function addDaysISO_(dateStr, deltaDays) {
+    const p = String(dateStr).split('-').map(Number);
+    if (p.length !== 3) return '';
+    const d = new Date(p[0], p[1] - 1, p[2] + deltaDays);
+    return d.toLocaleDateString('en-CA');
+}
+
+function renderHolidayCampaignBanner_(camp) {
+    const banner = document.getElementById('holiday-campaign-banner');
+    const statusEl = document.getElementById('holiday-campaign-status');
+    const btn = document.getElementById('change-holiday-plan-btn');
+    if (!banner || !statusEl || !btn) return;
+
+    if (!isCampaignInPopupWindow_(camp)) {
+        banner.style.display = 'none';
+        return;
+    }
+
+    banner.style.display = 'flex';
+    const locTag = camp.userPlanLocation ? ` | ลาน: <b style="color:#93c5fd;">${camp.userPlanLocation}</b>` : '';
+    const currentText = camp.userPlanChoice
+        ? `แผนของคุณ: <b style="color:#6ee7b7;">${HOLIDAY_CHOICE_LABELS[camp.userPlanChoice] || camp.userPlanChoice}</b>${locTag}`
+        : `<span style="color:#fde047;">ยังไม่ได้เลือกแผนช่วงวันหยุดยาว (${camp.startDate} ถึง ${camp.endDate})</span>`;
+
+    statusEl.innerHTML = `<i class="fa-solid fa-calendar-check" style="color:#10b981; margin-right:6px;"></i><b>${camp.name}:</b> ${currentText}`;
+    btn.innerHTML = camp.userPlanChoice
+        ? '<i class="fa-solid fa-rotate"></i> เปลี่ยนใจ'
+        : '<i class="fa-solid fa-hand-pointer"></i> เลือกแผน';
+    btn.onclick = () => openHolidayCampaignPopup(camp, true);
+}
+
+async function openHolidayCampaignPopup(camp, isManualChange = false) {
+    if (!isCampaignInPopupWindow_(camp)) return;
+
+    const sessionDismissKey = `holidayPlanDismissed_${camp.id}`;
+    if (!isManualChange) {
+        if (camp.userPlanChoice) return;
+        if (sessionStorage.getItem(sessionDismissKey) === '1') return;
+    }
+
+    const choices = [
+        { key: 'READY_WORK', label: HOLIDAY_CHOICE_LABELS.READY_WORK },
+        { key: 'NOT_READY', label: HOLIDAY_CHOICE_LABELS.NOT_READY },
+        { key: 'LEAVE_BEFORE', label: HOLIDAY_CHOICE_LABELS.LEAVE_BEFORE },
+        { key: 'LEAVE_AFTER', label: HOLIDAY_CHOICE_LABELS.LEAVE_AFTER },
+        { key: 'LEAVE_BOTH', label: HOLIDAY_CHOICE_LABELS.LEAVE_BOTH }
+    ];
+
+    const optionsHtml = choices.map(item => {
+        const checked = (camp.userPlanChoice === item.key) ? 'checked' : '';
+        return `
+            <label style="display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:8px; background:rgba(15,23,42,0.75); border:1px solid rgba(255,255,255,0.12); border-radius:10px; cursor:pointer; text-align:left;">
+                <input type="radio" name="holiday-plan-radio" value="${item.key}" ${checked} style="width:auto; margin:0;">
+                <span style="color:#f1f5f9; font-size:0.95em;">${item.label}</span>
+            </label>
+        `;
+    }).join('');
+
+    const locOptionsHtml = ['<option value="">-- กรุณาเลือกสถานที่ปฏิบัติงาน (ลาน) --</option>']
+        .concat(allLocationsList.map(loc => {
+            const sel = (camp.userPlanLocation === loc) ? 'selected' : '';
+            const safeLoc = String(loc).replace(/"/g, '"');
+            return `<option value="${safeLoc}" ${sel}>${loc}</option>`;
+        })).join('');
+
+    const safeNote = String(camp.userPlanNote || '').replace(/"/g, '"');
+
+    const result = await Swal.fire({
+        title: isManualChange ? 'เปลี่ยนแผนช่วงวันหยุดยาว' : 'แจ้งแผนช่วงวันหยุดยาว',
+        html: `
+            <div style="text-align:left; color:#cbd5e1; font-family:'Prompt',sans-serif;">
+                <div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); padding:10px 12px; border-radius:10px; margin-bottom:12px; font-size:0.9em;">
+                    <b>เทศกาล:</b> ${camp.name}<br>
+                    <b>วันหยุดยาว:</b> ${camp.startDate} ถึง ${camp.endDate}
+                </div>
+                <div style="margin-bottom:12px;">
+                    <label style="font-size:0.85em; color:#93c5fd; display:block; margin-bottom:4px;">สถานที่ปฏิบัติงาน (ลาน) <span style="color:#ef4444;">*</span></label>
+                    <select id="swal-plan-location" style="width:100%; padding:10px 12px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid rgba(255,255,255,0.18); font-family:'Prompt',sans-serif;">
+                        ${locOptionsHtml}
+                    </select>
+                </div>
+                ${optionsHtml}
+                <div style="margin-top:10px;">
+                    <label style="font-size:0.85em; color:#94a3b8; display:block; margin-bottom:4px;">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+                    <input id="swal-plan-note" type="text" value="${safeNote}" placeholder="ระบุรายละเอียดเพิ่มเติม..." style="width:100%; padding:10px 12px; border-radius:8px; background:#0f172a; color:#fff; border:1px solid rgba(255,255,255,0.15);">
+                </div>
+            </div>
+        `,
+        confirmButtonText: isManualChange ? 'ยืนยันการเปลี่ยน' : 'ยืนยันตัวเลือก',
+        confirmButtonColor: '#10b981',
+        cancelButtonText: 'ไว้ทีหลัง',
+        showCancelButton: true,
+        background: '#1e293b',
+        color: '#f1f5f9',
+        preConfirm: () => {
+            const loc = document.getElementById('swal-plan-location').value;
+            if (!loc) {
+                Swal.showValidationMessage('กรุณาเลือกสถานที่ปฏิบัติงาน (ลาน)');
+                return false;
+            }
+            const selected = document.querySelector('input[name="holiday-plan-radio"]:checked');
+            if (!selected) {
+                Swal.showValidationMessage('กรุณาเลือก 1 ตัวเลือกก่อนยืนยัน');
+                return false;
+            }
+            return {
+                location: loc,
+                choice: selected.value,
+                note: document.getElementById('swal-plan-note').value.trim()
+            };
+        }
+    });
+
+    if (!result.isConfirmed) {
+        if (!isManualChange) {
+            sessionStorage.setItem(sessionDismissKey, '1');
+        }
+        return;
+    }
+
+    const chosen = result.value.choice;
+    const chosenLoc = result.value.location;
+    const res = await apiCall('submitHolidayPlanChoice', {
+        campaignId: camp.id,
+        choice: chosen,
+        note: result.value.note,
+        location: chosenLoc
+    });
+
+    if (!res.success) {
+        Swal.fire('ผิดพลาด', res.message, 'error');
+        return;
+    }
+
+    camp.userPlanChoice = chosen;
+    camp.userPlanNote = result.value.note;
+    camp.userPlanLocation = chosenLoc;
+    activeHolidayCampaign = camp;
+    renderHolidayCampaignBanner_(camp);
+
+    const locSelect = document.getElementById('user-location');
+    if (locSelect && chosenLoc) {
+        locSelect.value = chosenLoc;
+        locSelect.dispatchEvent(new Event('change'));
+    }
+
+    if (chosen === 'LEAVE_BEFORE' || chosen === 'LEAVE_AFTER' || chosen === 'LEAVE_BOTH') {
+        const targetDate = (chosen === 'LEAVE_AFTER')
+            ? addDaysISO_(camp.endDate, 1)
+            : addDaysISO_(camp.startDate, -1);
+
+        const startInput = document.getElementById('start-date');
+        if (startInput && targetDate) {
+            startInput.value = targetDate;
+            if (startInput._flatpickr) startInput._flatpickr.setDate(targetDate);
+            manageFormLogic();
+        }
+
+        const msgExtra = (chosen === 'LEAVE_BOTH')
+            ? 'บันทึกแผนแล้ว กรุณายื่นใบลาช่วงก่อนวันหยุด และหากคาบข้ามปีปฏิทินให้ยื่นแยกอีก 1 ใบตามปีครับ'
+            : 'บันทึกแผนแล้ว ระบบตั้งวันที่เริ่มลาเบื้องต้นให้ที่ฟอร์มด้านล่าง กรุณาตรวจสอบและกดยืนยันใบลาครับ';
+
+        await Swal.fire('บันทึกเรียบร้อย', msgExtra, 'info');
+        if (startInput) startInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+        Swal.fire('สำเร็จ', isManualChange ? 'อัปเดตตัวเลือกใหม่เรียบร้อยแล้ว' : 'บันทึกแผนเรียบร้อยแล้ว', 'success');
+    }
 }
 
 async function initializePage() {
@@ -179,6 +371,8 @@ async function initializePage() {
             holidayDataMap = res.data.holidays || [];
             window.annualHolidays = holidayDataMap.map(h => h.date);
             window.baseSaturdayOff = res.data.baseSaturdayOff;
+            activeHolidayCampaign = res.data.activeHolidayCampaign || null;
+            allLocationsList = res.data.locations || [];
 
             let displayName = userDetails.fullName + (userDetails.nickname ? ` (${userDetails.nickname})` : "");
             document.getElementById('user-fullname').innerText = displayName;
@@ -189,18 +383,20 @@ async function initializePage() {
             displayLeaveHistory(res.data.leaveHistory);
 
             const locSelect = document.getElementById('user-location');
-            locSelect.innerHTML = ''; 
+            locSelect.innerHTML = '';
             locSelect.add(new Option("-- กรุณาเลือกสถานที่ --", ""));
-            
-            if (res.data.locations) {
-                res.data.locations.forEach(loc => locSelect.appendChild(new Option(loc, loc)));
-            }
+
+            allLocationsList.forEach(loc => locSelect.appendChild(new Option(loc, loc)));
             if (currentLoc) {
                 locSelect.value = currentLoc;
             }
             locSelect.dispatchEvent(new Event('change'));
 
-            showLeaveRules();
+            renderHolidayCampaignBanner_(activeHolidayCampaign);
+            await showLeaveRules();
+            if (activeHolidayCampaign) {
+                await openHolidayCampaignPopup(activeHolidayCampaign, false);
+            }
         } else {
             localStorage.removeItem('sessionToken');
             document.body.innerHTML = `
@@ -221,13 +417,13 @@ function setupEventListeners() {
     document.getElementById('start-date').onchange = manageFormLogic;
     document.getElementById('end-date').onchange = manageFormLogic;
     document.getElementById('leave-unit').onchange = manageFormLogic;
-    document.getElementById('leave-type').onchange = manageFormLogic; 
+    document.getElementById('leave-type').onchange = manageFormLogic;
 
     document.getElementById('change-password-link').onclick = (e) => {
-        e.preventDefault(); 
+        e.preventDefault();
         document.getElementById('password-modal').style.display = 'block';
     };
-    
+
     document.getElementById('save-password-btn').onclick = changePassword;
 }
 
@@ -235,7 +431,7 @@ function createModalOnTheFly() {
     if (document.getElementById('user-history-detail-modal')) {
         return;
     }
-    
+
     const modalHTML = `
         <div id="user-history-detail-modal" class="modal">
             <div class="modal-content">
@@ -292,15 +488,15 @@ function createModalOnTheFly() {
             </div>
         </div>
     `;
-    
+
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 
-    document.querySelector('.close-history-btn').onclick = () => { 
-        document.getElementById('user-history-detail-modal').style.display = 'none'; 
+    document.querySelector('.close-history-btn').onclick = () => {
+        document.getElementById('user-history-detail-modal').style.display = 'none';
     };
-    
-    document.getElementById('btn-close-detail').onclick = () => { 
-        document.getElementById('user-history-detail-modal').style.display = 'none'; 
+
+    document.getElementById('btn-close-detail').onclick = () => {
+        document.getElementById('user-history-detail-modal').style.display = 'none';
     };
 }
 
@@ -335,7 +531,7 @@ function openUserHistoryDetail(id) {
     const statusEl = document.getElementById('uhd-status');
     statusEl.innerText = item.status;
     statusEl.style.color = (item.status === 'Approved') ? '#10b981' : (item.status === 'Rejected' || item.status === 'Canceled') ? '#ef4444' : '#fde047';
-    
+
     document.getElementById('uhd-reason').innerText = item.reason || '-';
     document.getElementById('user-history-detail-modal').style.display = 'block';
 }
@@ -343,13 +539,13 @@ function openUserHistoryDetail(id) {
 function updateLeaveOptions(gender) {
     const sel = document.getElementById('leave-type');
     const specs = ["ลาบวช", "ลาช่วยภรรยาคลอดบุตร", "ลาคลอด", "แจ้งมาทำงานวันหยุด", "สลับวันหยุด"];
-    
+
     for (let i = sel.options.length - 1; i >= 0; i--) {
         if (specs.includes(sel.options[i].value)) {
             sel.remove(i);
         }
     }
-    
+
     if (gender === 'ชาย') {
         sel.add(new Option('ลาบวช', 'ลาบวช'));
         sel.add(new Option('ลาช่วยภรรยาคลอดบุตร', 'ลาช่วยภรรยาคลอดบุตร'));
@@ -361,7 +557,7 @@ function updateLeaveOptions(gender) {
         sel.add(new Option('แจ้งมาทำงานวันหยุด (สะสมสิทธิ์)', 'แจ้งมาทำงานวันหยุด'));
         sel.add(new Option('ใช้สิทธิ์สลับวันหยุด', 'สลับวันหยุด'));
     }
-    
+
     sel.selectedIndex = 0;
     sel.dispatchEvent(new Event('change'));
 }
@@ -375,7 +571,7 @@ function getAvailableSwapDates() {
             earned.push({ date: req.startDate, days: parseFloat(req.deductDays) || 1 });
         }
     });
-    
+
     earned.sort((a, b) => new Date(a.date) - new Date(b.date));
 
     myHistoryData.forEach(req => {
@@ -406,18 +602,18 @@ function isAlternateSaturdayOff(targetDateObj, baseSatStr) {
     if (!baseSatStr) {
         return false;
     }
-    
+
     const baseDate = new Date(baseSatStr);
-    baseDate.setHours(0,0,0,0);
-    
+    baseDate.setHours(0, 0, 0, 0);
+
     const target = new Date(targetDateObj);
-    target.setHours(0,0,0,0);
-    
+    target.setHours(0, 0, 0, 0);
+
     const diffTime = target.getTime() - baseDate.getTime();
     const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
     const diffWeeks = Math.floor(diffDays / 7);
-    
-    return (diffWeeks % 2 === 0);
+
+    return (Math.abs(diffWeeks) % 2 === 0);
 }
 
 function manageFormLogic() {
@@ -434,7 +630,7 @@ function manageFormLogic() {
     } else {
         e.disabled = false;
     }
-    
+
     calculateDays();
 }
 
@@ -445,12 +641,12 @@ function calculateDays() {
     const type = document.getElementById('leave-type').value;
     const t = document.getElementById('total-leave-days');
 
-    if (!s || !e) { 
-        t.innerText = '0'; 
+    if (!s || !e) {
+        t.innerText = '0';
         const swapCont = document.getElementById('swap-info-container');
         if (swapCont) swapCont.style.display = 'none';
         needFutureSwapDate = false;
-        return; 
+        return;
     }
 
     let d = 0;
@@ -464,7 +660,7 @@ function calculateDays() {
         const isSunday = (curr.getDay() === 0);
         const isSatOff = isSatOffUser && isAlternateSaturdayOff(curr, window.baseSaturdayOff);
         const isHoliday = isSunday || isSatOff || window.annualHolidays.includes(dateStr);
-        
+
         if (isEarnMode) {
             if (isHoliday) {
                 d++;
@@ -480,7 +676,7 @@ function calculateDays() {
     if (d === 1 && u.startsWith("ครึ่งวัน")) {
         d = 0.5;
     }
-    
+
     t.innerText = d;
 
     const swapContainer = document.getElementById('swap-info-container');
@@ -497,12 +693,12 @@ function calculateDays() {
         let datesUsed = [];
 
         if (totalAvail > 0) {
-            for(let a of availDates) {
+            for (let a of availDates) {
                 if (daysToCover <= 0) {
                     break;
                 }
                 const dateObj = new Date(a.date);
-                datesUsed.push(dateObj.toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'2-digit'}));
+                datesUsed.push(dateObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }));
                 daysToCover -= a.days;
             }
             usedText = "✅ นำสิทธิ์ที่สะสมไว้มาใช้ของวันที่: <b>" + datesUsed.join(', ') + "</b>";
@@ -520,10 +716,9 @@ function calculateDays() {
             needFutureSwapDate = false;
             if (futureInputWrapper) futureInputWrapper.style.display = 'none';
         }
-        
-        if (swapText) swapText.innerHTML = usedText;
-        window.currentSwapUsedText = datesUsed.join(', '); 
 
+        if (swapText) swapText.innerHTML = usedText;
+        window.currentSwapUsedText = datesUsed.join(', ');
     } else if (swapContainer) {
         swapContainer.style.display = 'none';
         needFutureSwapDate = false;
@@ -531,26 +726,26 @@ function calculateDays() {
 }
 
 function resetForm() {
-    document.getElementById('leave-type').selectedIndex = 0; 
+    document.getElementById('leave-type').selectedIndex = 0;
     document.getElementById('leave-type').dispatchEvent(new Event('change'));
-    
-    document.getElementById('leave-unit').selectedIndex = 0; 
+
+    document.getElementById('leave-unit').selectedIndex = 0;
     document.getElementById('leave-unit').dispatchEvent(new Event('change'));
-    
-    document.getElementById('start-date').value = ''; 
-    document.getElementById('end-date').value = ''; 
+
+    document.getElementById('start-date').value = '';
+    document.getElementById('end-date').value = '';
     document.getElementById('end-date').disabled = false;
-    
-    document.querySelectorAll('input[type="date"]').forEach(el => { 
+
+    document.querySelectorAll('input[type="date"]').forEach(el => {
         if (el._flatpickr) {
-            el._flatpickr.clear(); 
+            el._flatpickr.clear();
         }
     });
-    
-    document.getElementById('reason').value = ''; 
+
+    document.getElementById('reason').value = '';
     document.getElementById('total-leave-days').innerText = '0';
-    
-    document.getElementById('user-location').selectedIndex = 0; 
+
+    document.getElementById('user-location').selectedIndex = 0;
     document.getElementById('user-location').dispatchEvent(new Event('change'));
 
     const swapCont = document.getElementById('swap-info-container');
@@ -564,8 +759,8 @@ function getAuditData(start, end, unit, reason, location, type) {
     let workingDays = [];
     let holsFound = [];
     let calendarDays = 0;
-    
-    let curr = new Date(start); 
+
+    let curr = new Date(start);
     let last = new Date(end);
     const isEarnMode = (type === 'แจ้งมาทำงานวันหยุด');
     const isSatOffUser = userDetails && userDetails.isAltSat;
@@ -598,23 +793,23 @@ function getAuditData(start, end, unit, reason, location, type) {
     }
 
     let actualVal = workingDays.length;
-    if (actualVal === 1 && unit.startsWith("ครึ่งวัน")) { 
-        actualVal = 0.5; 
-        calendarDays -= 0.5; 
+    if (actualVal === 1 && unit.startsWith("ครึ่งวัน")) {
+        actualVal = 0.5;
+        calendarDays -= 0.5;
     }
 
-    return { 
-        working: workingDays.join(', '), 
-        hols: holsFound, 
-        leaveVal: actualVal, 
-        grandTotal: calendarDays, 
-        type: type, 
-        unit: unit, 
-        start: start, 
-        end: end, 
-        reason: reason, 
-        location: location, 
-        isEarnMode: isEarnMode 
+    return {
+        working: workingDays.join(', '),
+        hols: holsFound,
+        leaveVal: actualVal,
+        grandTotal: calendarDays,
+        type: type,
+        unit: unit,
+        start: start,
+        end: end,
+        reason: reason,
+        location: location,
+        isEarnMode: isEarnMode
     };
 }
 
@@ -628,13 +823,13 @@ async function submitForm() {
         location: document.getElementById('user-location').value
     };
 
-    if (!data.location) { 
-        Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกสถานที่ปฏิบัติงาน', 'warning'); 
-        return; 
+    if (!data.location) {
+        Swal.fire('ข้อมูลไม่ครบ', 'กรุณาเลือกสถานที่ปฏิบัติงาน', 'warning');
+        return;
     }
-    
+
     if (!data.startDate || !data.reason || document.getElementById('total-leave-days').innerText == '0') {
-        Swal.fire('ข้อมูลไม่ถูกต้อง', 'กรุณาตรวจสอบวันที่และเหตุผล (ระวังการเลือกวันที่ไม่ตรงเงื่อนไข)', 'warning'); 
+        Swal.fire('ข้อมูลไม่ถูกต้อง', 'กรุณาตรวจสอบวันที่และเหตุผล (ระวังการเลือกวันที่ไม่ตรงเงื่อนไข)', 'warning');
         return;
     }
 
@@ -651,18 +846,18 @@ async function submitForm() {
                 return;
             }
             const fdObj = new Date(futureDateVal);
-            const futureDateStr = fdObj.toLocaleDateString('th-TH', {day: 'numeric', month: 'short', year: 'numeric'});
+            const futureDateStr = fdObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
             prefix += "[จะทำแทนวันที่: " + futureDateStr + "] ";
         }
         data.reason = prefix + "\n" + data.reason;
     }
 
-    Swal.fire({ 
-        title: 'กำลังส่ง...', 
-        allowOutsideClick: false, 
-        didOpen: () => Swal.showLoading() 
+    Swal.fire({
+        title: 'กำลังส่ง...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
     });
-    
+
     try {
         const res = await apiCall('processLeaveRequest', data);
         Swal.close();
@@ -683,7 +878,7 @@ function showSummaryPopup(audit) {
     const timestamp = new Date().toLocaleString('th-TH');
     let displayName = userDetails.fullName + (userDetails.nickname ? ` (${userDetails.nickname})` : "");
     let holidayHtml = '';
-    
+
     if (audit.hols.length > 0) {
         holidayHtml = `
             <div style="background:#fff1f2; padding:10px; border-radius:10px; margin-bottom:10px;">
@@ -734,15 +929,15 @@ function showSummaryPopup(audit) {
 
     Swal.fire({
         html: html,
-        showCancelButton: true, 
-        confirmButtonText: '💾 บันทึกรูป', 
+        showCancelButton: true,
+        confirmButtonText: '💾 บันทึกรูป',
         cancelButtonText: 'ปิด',
-        confirmButtonColor: '#10b981', 
-        cancelButtonColor: '#475569', 
+        confirmButtonColor: '#10b981',
+        cancelButtonColor: '#475569',
         background: 'transparent',
-        customClass: { popup: 'swal-no-padding' }, 
+        customClass: { popup: 'swal-no-padding' },
         padding: 0
-    }).then(result => { 
+    }).then(result => {
         if (result.isConfirmed) {
             saveCapture(audit);
         }
@@ -750,31 +945,31 @@ function showSummaryPopup(audit) {
 }
 
 function saveCapture(audit) {
-    const loadingToast = Swal.mixin({ 
-        toast: true, 
-        position: 'top-end', 
-        showConfirmButton: false, 
-        timer: 3000 
+    const loadingToast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 3000
     });
     loadingToast.fire({ icon: 'info', title: 'กำลังสร้างรูปภาพ...' });
-    
+
     fillCaptureContent(audit);
     const captureFrame = document.getElementById('hidden-capture-frame');
-    
-    html2canvas(captureFrame, { 
-        scale: 2, 
-        useCORS: true, 
-        backgroundColor: '#ffffff', 
-        width: 375, 
-        windowWidth: 375 
+
+    html2canvas(captureFrame, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        width: 375,
+        windowWidth: 375
     }).then(canvas => {
-        Swal.fire({ 
-            title: 'บันทึกรูปภาพ', 
-            text: 'แตะค้างที่รูปภาพเพื่อบันทึก', 
-            imageUrl: canvas.toDataURL('image/png'), 
-            imageAlt: 'Pass', 
-            showConfirmButton: true, 
-            confirmButtonText: 'ปิด' 
+        Swal.fire({
+            title: 'บันทึกรูปภาพ',
+            text: 'แตะค้างที่รูปภาพเพื่อบันทึก',
+            imageUrl: canvas.toDataURL('image/png'),
+            imageAlt: 'Pass',
+            showConfirmButton: true,
+            confirmButtonText: 'ปิด'
         });
     });
 }
@@ -783,7 +978,7 @@ function fillCaptureContent(audit) {
     const container = document.getElementById('capture-content');
     let displayName = userDetails.fullName + (userDetails.nickname ? ` (${userDetails.nickname})` : "");
     let holidayHtml = '';
-    
+
     if (audit.hols.length > 0) {
         holidayHtml = `
             <div style="background:#fff1f2; padding:10px; border-radius:10px; margin-bottom:10px;">
@@ -816,26 +1011,26 @@ function fillCaptureContent(audit) {
             <span style="font-weight:bold; color:#555;">เหตุผล/รายละเอียด:</span>
             <div style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-top:5px; font-size:13px; white-space:pre-wrap;">${audit.reason}</div>
         </div>`;
-        
+
     document.getElementById('capture-timestamp').innerText = new Date().toLocaleString('th-TH');
 }
 
 function displayLeaveBalance(bal) {
     const cont = document.getElementById('balance-container');
     cont.innerHTML = '';
-    
+
     const isMale = userDetails.gender === 'ชาย';
-    
+
     Object.keys(bal).forEach(k => {
         if (isMale && k === 'ลาคลอด') return;
         if (!isMale && (k === 'ลาบวช' || k === 'ลาช่วยภรรยาคลอดบุตร')) return;
         if (k === 'สลับวันหยุด' && !userDetails.canSwapHoliday) return;
-        
+
         let valColorStyle = '';
         if (k === 'สลับวันหยุด' && parseFloat(bal[k]) < 0) {
             valColorStyle = 'color: #ef4444;';
         }
-        
+
         cont.innerHTML += `
             <div class="balance-card">
                 <div class="days" style="${valColorStyle}">${bal[k]}</div>
@@ -846,10 +1041,10 @@ function displayLeaveBalance(bal) {
 }
 
 function displayLeaveHistory(hist) {
-    myHistoryData = hist || []; 
-    const tbody = document.getElementById('history-tbody'); 
+    myHistoryData = hist || [];
+    const tbody = document.getElementById('history-tbody');
     tbody.innerHTML = '';
-    
+
     myHistoryData.forEach(h => {
         const reqIdClean = String(h.requestID || '').trim();
         const statusClean = String(h.status || '').trim();
@@ -858,14 +1053,14 @@ function displayLeaveHistory(hist) {
         const btnView = `<button onclick="openUserHistoryDetail('${reqIdClean}')" class="btn-action btn-view-detail" title="ดูรายละเอียด"><i class="fas fa-eye"></i></button>`;
         const btnSave = `<button onclick="reAction('${reqIdClean}', 'save')" class="btn-action btn-save" title="บันทึกรูป"><i class="fas fa-save"></i></button>`;
         const btnCancel = isPending ? `<button onclick="cancelReq('${reqIdClean}')" class="btn-action btn-cancel" title="ยกเลิก"><i class="fas fa-times"></i></button>` : '';
-        
-        const reasonDisplay = h.reason ? h.reason : "-"; 
-        
+
+        const reasonDisplay = h.reason ? h.reason : "-";
+
         const sDateObj = new Date(h.startDate);
         const eDateObj = new Date(h.endDate);
-        const shortStart = sDateObj.toLocaleDateString('th-TH', {day:'2-digit', month:'short', year:'2-digit'});
-        const shortEnd = eDateObj.toLocaleDateString('th-TH', {day:'2-digit', month:'short', year:'2-digit'});
-        
+        const shortStart = sDateObj.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: '2-digit' });
+        const shortEnd = eDateObj.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: '2-digit' });
+
         tbody.innerHTML += `
         <tr id="row-${reqIdClean}">
             <td data-label="ประเภท" style="font-weight:600; color:#fff;">
@@ -894,25 +1089,25 @@ async function reAction(id, type) {
     try {
         const res = await apiCall('getInitialIndexData');
         const leave = res.data.leaveHistory.find(x => String(x.requestID).trim() === String(id).trim());
-        
+
         if (leave) {
             const audit = getAuditData(leave.startDate, leave.endDate, leave.leaveUnit || "เต็มวัน", leave.reason, leave.location, leave.leaveType);
             if (type === 'save') {
                 saveCapture(audit);
             }
         }
-    } catch (e) { 
-        console.error(e); 
+    } catch (e) {
+        console.error(e);
     }
 }
 
 function cancelReq(id) {
     const cleanId = String(id).trim();
-    Swal.fire({ 
-        title: 'ยกเลิกคำร้อง?', 
-        text: "ID: " + cleanId, 
-        icon: 'warning', 
-        showCancelButton: true, 
+    Swal.fire({
+        title: 'ยกเลิกคำร้อง?',
+        text: "ID: " + cleanId,
+        icon: 'warning',
+        showCancelButton: true,
         confirmButtonColor: '#d33',
         confirmButtonText: 'OK',
         cancelButtonText: 'Cancel'
@@ -923,24 +1118,24 @@ function cancelReq(id) {
                 allowOutsideClick: false,
                 didOpen: () => Swal.showLoading()
             });
-            
+
             try {
                 const res = await apiCall('cancelLeaveRequest', cleanId);
-                
+
                 if (res && res.success) {
                     const targetItem = myHistoryData.find(x => String(x.requestID).trim() === cleanId);
                     if (targetItem) {
                         targetItem.status = 'Canceled';
                         displayLeaveHistory(myHistoryData);
                     }
-                    
+
                     await Swal.fire('สำเร็จ', res.message || 'ยกเลิกแล้ว', 'success');
                     await initializePage();
                 } else {
                     Swal.fire('ไม่สามารถยกเลิกได้', (res && res.message) ? res.message : 'ระบบไม่สามารถอัปเดตสถานะในฐานข้อมูลได้ กรุณาตรวจสอบสิทธิ์หรือติดต่อแอดมิน', 'error');
                 }
-            } catch (e) { 
-                Swal.fire('Error', e.message, 'error'); 
+            } catch (e) {
+                Swal.fire('Error', e.message, 'error');
             }
         }
     });
@@ -949,27 +1144,27 @@ function cancelReq(id) {
 async function changePassword() {
     const cur = document.getElementById('current-password').value;
     const newP = document.getElementById('new-password').value;
-    
+
     if (newP !== document.getElementById('confirm-password').value) {
         return Swal.fire('ผิดพลาด', 'รหัสผ่านไม่ตรงกัน', 'error');
     }
-    
+
     try {
         const res = await apiCall('updateUserPassword', { currentPassword: cur, newPassword: newP });
         Swal.fire(res.success ? 'สำเร็จ' : 'ผิดพลาด', res.message, res.success ? 'success' : 'error');
         if (res.success) {
             document.getElementById('password-modal').style.display = 'none';
         }
-    } catch (e) { 
-        Swal.fire('Error', e.message, 'error'); 
+    } catch (e) {
+        Swal.fire('Error', e.message, 'error');
     }
 }
 
-function showLeaveRules(forceShow = false) {
+async function showLeaveRules(forceShow = false) {
     if (!forceShow && sessionStorage.getItem('leaveRulesRead')) {
         return;
     }
-    
+
     const rulesHTML = `
         <div style="text-align: left; font-size: 0.95em; line-height: 1.6; color: #cbd5e1; font-family: 'Prompt', sans-serif;">
             <p style="margin-top:0;"><strong style="color: #fde047;">การลาป่วย :</strong> จะต้องแจ้งให้ผู้บังคับบัญชาทราบก่อนเวลา 10.00 น. ของวันที่ลานั้นและ จะต้องเขียนใบลาวันแรกที่กลับเข้ามาทำงาน การลาป่วยตั้งแต่ 3 วันทำงานขึ้นไปไม่ว่าจะมีวันหยุดคั่นหรือไม่ก็ตามต้องมีใบรับรองของแพทย์</p>
@@ -984,18 +1179,17 @@ function showLeaveRules(forceShow = false) {
             </div>
         </div>
     `;
-    
-    Swal.fire({
+
+    await Swal.fire({
         title: '<i class="fa-solid fa-circle-info" style="color:#10b981;"></i> เงื่อนไขและระเบียบการลา',
-        html: rulesHTML, 
-        confirmButtonText: 'รับทราบและเข้าใจ', 
+        html: rulesHTML,
+        confirmButtonText: 'รับทราบและเข้าใจ',
         confirmButtonColor: '#10b981',
-        width: '650px', 
-        background: '#1e293b', 
-        color: '#f1f5f9', 
-        allowOutsideClick: false, 
+        width: '650px',
+        background: '#1e293b',
+        color: '#f1f5f9',
+        allowOutsideClick: false,
         allowEscapeKey: false
-    }).then(() => { 
-        sessionStorage.setItem('leaveRulesRead', 'true'); 
     });
+    sessionStorage.setItem('leaveRulesRead', 'true');
 }
