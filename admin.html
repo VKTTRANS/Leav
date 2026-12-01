@@ -40,7 +40,7 @@
       .detail-row { display: flex; border-bottom: 1px solid rgba(255,255,255,0.05); padding: 12px 0; } .detail-label { width: 130px; color: var(--text-muted); font-weight: 500; flex-shrink: 0; } .detail-value { flex: 1; color: white; word-break: break-word; }
       .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; } .year-card { background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: 0.3s; } .year-card:hover { border-color: var(--primary); background: rgba(16, 185, 129, 0.05); transform: translateY(-5px); } .year-card h3 { margin: 0; color: var(--primary); font-size: 1.5rem; }
       .status-bar { padding: 8px 15px; border-radius: 50px; font-size: 0.9rem; display: none; } .status-bar.success { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #059669; } .status-bar.error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #7f1d1d; }
-      .mp-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+      .mp-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 18px; }
       .mp-stat-card { background: rgba(15, 23, 42, 0.75); border: 1px solid var(--glass-border); border-radius: 12px; padding: 14px 16px; }
       .mp-stat-card .mp-val { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
       .mp-stat-card .mp-lbl { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
@@ -48,7 +48,8 @@
       .badge-ready { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
       .badge-notready { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
       .badge-leave { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
-      .badge-noresp { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+      .badge-missing { background: rgba(239, 68, 68, 0.25); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.65); }
+      .badge-noresp { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
     </style>
 </head>
 <body>
@@ -91,17 +92,18 @@
               <h2><i class="fa-solid fa-people-group"></i> สรุป Manpower ช่วงวันหยุดยาว / เทศกาล</h2>
               <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                   <select id="manpower-campaign-select" style="width:220px;"></select>
-                  <select id="manpower-location-filter" style="width:220px;">
+                  <select id="manpower-location-filter" style="width:210px;">
                       <option value="ALL">ทุกลาน</option>
                   </select>
-                  <select id="manpower-group-filter" style="width:180px;">
+                  <select id="manpower-group-filter" style="width:205px;">
                       <option value="ALL">แสดงทุกกลุ่ม</option>
                       <option value="ready_work">พร้อมรับงาน</option>
                       <option value="not_ready">ไม่พร้อมรับงาน</option>
                       <option value="extra_leave">ลาเพิ่ม (ก่อน/หลัง)</option>
+                      <option value="missing_leave">แจ้งลาแต่ยังไม่ลงใบลา</option>
                       <option value="no_response">ยังไม่ตอบแผน</option>
                   </select>
-                  <input type="text" id="manpower-search-input" placeholder="ค้นหาชื่อ, รหัส..." style="width:170px;">
+                  <input type="text" id="manpower-search-input" placeholder="ค้นหาชื่อ, รหัส..." style="width:165px;">
                   <button class="approve-btn" id="load-manpower-btn" style="height:42px;"><i class="fa-solid fa-rotate"></i> โหลดสรุป</button>
               </div>
           </div>
@@ -118,6 +120,10 @@
               <div class="mp-stat-card" style="border-color:rgba(245,158,11,0.4);">
                   <div class="mp-val" id="mp-stat-leave" style="color:#fcd34d;">0</div>
                   <div class="mp-lbl">ลาเพิ่ม (ก่อน/หลัง)</div>
+              </div>
+              <div class="mp-stat-card" style="border-color:rgba(239,68,68,0.65); background:rgba(239,68,68,0.08);">
+                  <div class="mp-val" id="mp-stat-missing" style="color:#f87171;">0</div>
+                  <div class="mp-lbl" style="color:#fecaca;">แจ้งลา (ยังไม่ลงใบลา)</div>
               </div>
               <div class="mp-stat-card" style="border-color:rgba(239,68,68,0.35);">
                   <div class="mp-val" id="mp-stat-noresp" style="color:#fca5a5;">0</div>

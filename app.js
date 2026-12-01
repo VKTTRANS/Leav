@@ -200,6 +200,28 @@ function addDaysISO_(dateStr, deltaDays) {
     return d.toLocaleDateString('en-CA');
 }
 
+function jumpToLeaveFormForCampaign_(camp) {
+    if (!camp) return;
+    const chosen = camp.userPlanChoice;
+    const targetDate = (chosen === 'LEAVE_AFTER')
+        ? addDaysISO_(camp.endDate, 1)
+        : addDaysISO_(camp.startDate, -1);
+
+    const locSelect = document.getElementById('user-location');
+    if (locSelect && camp.userPlanLocation) {
+        locSelect.value = camp.userPlanLocation;
+        locSelect.dispatchEvent(new Event('change'));
+    }
+
+    const startInput = document.getElementById('start-date');
+    if (startInput && targetDate) {
+        startInput.value = targetDate;
+        if (startInput._flatpickr) startInput._flatpickr.setDate(targetDate);
+        manageFormLogic();
+        startInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
 function renderHolidayCampaignBanner_(camp) {
     const banner = document.getElementById('holiday-campaign-banner');
     const statusEl = document.getElementById('holiday-campaign-status');
@@ -213,6 +235,34 @@ function renderHolidayCampaignBanner_(camp) {
 
     banner.style.display = 'flex';
     const locTag = camp.userPlanLocation ? ` | ลาน: <b style="color:#93c5fd;">${camp.userPlanLocation}</b>` : '';
+
+    if (camp.missingLeaveRequest) {
+        banner.style.background = 'rgba(239, 68, 68, 0.14)';
+        banner.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+        statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation" style="color:#fca5a5; margin-right:6px;"></i><b>${camp.name}:</b> คุณเลือก <b style="color:#fcd34d;">${HOLIDAY_CHOICE_LABELS[camp.userPlanChoice] || camp.userPlanChoice}</b>${locTag}<br><span style="color:#fca5a5; font-size:0.9em;">⚠️ ยังไม่ได้ยื่นใบลาจริงในระบบ กรุณากดลงใบลาด้านล่าง</span>`;
+        btn.innerHTML = '<i class="fa-solid fa-rotate"></i> เปลี่ยนใจ';
+        btn.onclick = () => openHolidayCampaignPopup(camp, true);
+
+        let goLeaveBtn = document.getElementById('go-leave-from-banner-btn');
+        if (!goLeaveBtn) {
+            goLeaveBtn = document.createElement('button');
+            goLeaveBtn.id = 'go-leave-from-banner-btn';
+            goLeaveBtn.type = 'button';
+            goLeaveBtn.style.cssText = 'background:#ef4444; color:white; border:none; padding:7px 14px; border-radius:50px; font-family:"Prompt",sans-serif; font-size:0.85em; cursor:pointer; margin-right:6px;';
+            btn.parentNode.insertBefore(goLeaveBtn, btn);
+        }
+        goLeaveBtn.style.display = 'inline-block';
+        goLeaveBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> ไปลงใบลาเลย';
+        goLeaveBtn.onclick = () => jumpToLeaveFormForCampaign_(camp);
+        return;
+    }
+
+    const oldGoBtn = document.getElementById('go-leave-from-banner-btn');
+    if (oldGoBtn) oldGoBtn.style.display = 'none';
+
+    banner.style.background = 'rgba(16, 185, 129, 0.12)';
+    banner.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+
     const currentText = camp.userPlanChoice
         ? `แผนของคุณ: <b style="color:#6ee7b7;">${HOLIDAY_CHOICE_LABELS[camp.userPlanChoice] || camp.userPlanChoice}</b>${locTag}`
         : `<span style="color:#fde047;">ยังไม่ได้เลือกแผนช่วงวันหยุดยาว (${camp.startDate} ถึง ${camp.endDate})</span>`;
@@ -229,8 +279,34 @@ async function openHolidayCampaignPopup(camp, isManualChange = false) {
 
     const sessionDismissKey = `holidayPlanDismissed_${camp.id}`;
     if (!isManualChange) {
-        if (camp.userPlanChoice) return;
+        if (camp.userPlanChoice && !camp.missingLeaveRequest) return;
         if (sessionStorage.getItem(sessionDismissKey) === '1') return;
+    }
+
+    if (!isManualChange && camp.missingLeaveRequest) {
+        const remind = await Swal.fire({
+            icon: 'warning',
+            title: 'แจ้งลาไว้แล้ว แต่ยังไม่ลงใบลาจริง',
+            html: `<div style="text-align:left; font-size:0.95em; color:#cbd5e1; font-family:'Prompt',sans-serif;">เทศกาล: <b>${camp.name}</b><br>แผนที่เลือก: <b style="color:#fcd34d;">${HOLIDAY_CHOICE_LABELS[camp.userPlanChoice] || camp.userPlanChoice}</b><br><br>ระบบยังไม่พบใบลาของคุณในช่วงเทศกาลนี้ กรุณากดลงใบลาจริงหรือกดเปลี่ยนใจหากไม่ต้องการลาครับ</div>`,
+            showDenyButton: true,
+            showCancelButton: true,
+            confirmButtonText: 'ไปลงใบลาเลย',
+            denyButtonText: 'เปลี่ยนใจ',
+            cancelButtonText: 'ไว้ทีหลัง',
+            confirmButtonColor: '#10b981',
+            denyButtonColor: '#f59e0b',
+            background: '#1e293b',
+            color: '#f1f5f9'
+        });
+
+        if (remind.isConfirmed) {
+            jumpToLeaveFormForCampaign_(camp);
+        } else if (remind.isDenied) {
+            await openHolidayCampaignPopup(camp, true);
+        } else {
+            sessionStorage.setItem(sessionDismissKey, '1');
+        }
+        return;
     }
 
     const choices = [
@@ -330,6 +406,7 @@ async function openHolidayCampaignPopup(camp, isManualChange = false) {
     camp.userPlanChoice = chosen;
     camp.userPlanNote = result.value.note;
     camp.userPlanLocation = chosenLoc;
+    camp.missingLeaveRequest = (chosen === 'LEAVE_BEFORE' || chosen === 'LEAVE_AFTER' || chosen === 'LEAVE_BOTH');
     activeHolidayCampaign = camp;
     renderHolidayCampaignBanner_(camp);
 
@@ -340,23 +417,12 @@ async function openHolidayCampaignPopup(camp, isManualChange = false) {
     }
 
     if (chosen === 'LEAVE_BEFORE' || chosen === 'LEAVE_AFTER' || chosen === 'LEAVE_BOTH') {
-        const targetDate = (chosen === 'LEAVE_AFTER')
-            ? addDaysISO_(camp.endDate, 1)
-            : addDaysISO_(camp.startDate, -1);
-
-        const startInput = document.getElementById('start-date');
-        if (startInput && targetDate) {
-            startInput.value = targetDate;
-            if (startInput._flatpickr) startInput._flatpickr.setDate(targetDate);
-            manageFormLogic();
-        }
-
+        jumpToLeaveFormForCampaign_(camp);
         const msgExtra = (chosen === 'LEAVE_BOTH')
             ? 'บันทึกแผนแล้ว กรุณายื่นใบลาช่วงก่อนวันหยุด และหากคาบข้ามปีปฏิทินให้ยื่นแยกอีก 1 ใบตามปีครับ'
             : 'บันทึกแผนแล้ว ระบบตั้งวันที่เริ่มลาเบื้องต้นให้ที่ฟอร์มด้านล่าง กรุณาตรวจสอบและกดยืนยันใบลาครับ';
 
         await Swal.fire('บันทึกเรียบร้อย', msgExtra, 'info');
-        if (startInput) startInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else {
         Swal.fire('สำเร็จ', isManualChange ? 'อัปเดตตัวเลือกใหม่เรียบร้อยแล้ว' : 'บันทึกแผนเรียบร้อยแล้ว', 'success');
     }

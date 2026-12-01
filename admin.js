@@ -413,21 +413,28 @@ function renderManpowerTable() {
         return loc === locFilter;
     });
 
-    let cReady = 0, cNotReady = 0, cLeave = 0, cNoResp = 0;
+    let cReady = 0, cNotReady = 0, cLeave = 0, cMissing = 0, cNoResp = 0;
     rowsByLocation.forEach(r => {
         if (r.categoryKey === 'ready_work') cReady++;
         else if (r.categoryKey === 'not_ready') cNotReady++;
-        else if (r.categoryKey === 'extra_leave') cLeave++;
-        else cNoResp++;
+        else if (r.categoryKey === 'extra_leave') {
+            cLeave++;
+            if (r.missingLeave) cMissing++;
+        } else {
+            cNoResp++;
+        }
     });
 
     document.getElementById('mp-stat-ready').innerText = cReady;
     document.getElementById('mp-stat-notready').innerText = cNotReady;
     document.getElementById('mp-stat-leave').innerText = cLeave;
+    const missingEl = document.getElementById('mp-stat-missing');
+    if (missingEl) missingEl.innerText = cMissing;
     document.getElementById('mp-stat-noresp').innerText = cNoResp;
 
     const filtered = rowsByLocation.filter(r => {
-        const matchGroup = (groupFilter === 'ALL') || (r.categoryKey === groupFilter);
+        const matchGroup = (groupFilter === 'ALL')
+            || (groupFilter === 'missing_leave' ? !!r.missingLeave : r.categoryKey === groupFilter);
         const matchText = !searchTxt
             || String(r.fullName || '').toLowerCase().includes(searchTxt)
             || String(r.empCode || '').toLowerCase().includes(searchTxt)
@@ -443,7 +450,8 @@ function renderManpowerTable() {
 
     filtered.forEach(r => {
         let badgeCls = 'badge-notready';
-        if (r.categoryKey === 'ready_work') badgeCls = 'badge-ready';
+        if (r.missingLeave) badgeCls = 'badge-missing';
+        else if (r.categoryKey === 'ready_work') badgeCls = 'badge-ready';
         else if (r.categoryKey === 'extra_leave') badgeCls = 'badge-leave';
         else if (r.categoryKey === 'no_response') badgeCls = 'badge-noresp';
 
