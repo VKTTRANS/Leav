@@ -115,6 +115,7 @@ async function initAdminApp() {
     document.querySelector('.container').style.display = 'block';
 
     document.querySelectorAll(".tab-button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+    document.querySelectorAll(".sub-tab-button").forEach(b => b.addEventListener("click", () => showSubTab(b.dataset.subtab)));
 
     document.getElementById("select-all")?.addEventListener("change", toggleSelectAll);
     document.getElementById("approve-btn")?.addEventListener('click', () => processSelected('approve'));
@@ -188,11 +189,9 @@ function showTab(tabName) {
     if (tabName === "pending" && tabToShow.dataset.loaded !== 'true') loadPendingRequests();
     if (tabName === "users" && !tabToShow.dataset.loaded) loadUsers();
     if (tabName === "reports") {
-        loadHolidayCampaigns(true);
-        if (!tabToShow.dataset.loaded) {
-            loadSummaryReport();
-            quickSearch('week', document.querySelector(".quick-filter-controls button[data-period='week']"));
-        }
+        const activeSubBtn = document.querySelector(".sub-tab-button.active");
+        const activeSubId = activeSubBtn ? activeSubBtn.dataset.subtab : "sub-manpower";
+        showSubTab(activeSubId);
     }
     if (tabName === "settings") {
         loadHolidayCampaigns(false);
@@ -201,6 +200,30 @@ function showTab(tabName) {
     }
 
     if (tabToShow) tabToShow.dataset.loaded = 'true';
+}
+
+function showSubTab(subTabId) {
+    document.querySelectorAll(".sub-tab-content").forEach(el => { el.style.display = "none"; el.classList.remove("active"); });
+    document.querySelectorAll(".sub-tab-button").forEach(el => el.classList.remove("active"));
+
+    const target = document.getElementById(subTabId);
+    const btn = document.querySelector(`.sub-tab-button[data-subtab='${subTabId}']`);
+
+    if (target) {
+        target.style.display = "block";
+        requestAnimationFrame(() => { target.classList.add("active"); });
+    }
+    if (btn) btn.classList.add("active");
+
+    if (subTabId === "sub-manpower") {
+        loadHolidayCampaigns(true);
+    } else if (subTabId === "sub-summary" && target && target.dataset.loaded !== 'true') {
+        loadSummaryReport();
+        target.dataset.loaded = 'true';
+    } else if (subTabId === "sub-history" && target && target.dataset.loaded !== 'true') {
+        quickSearch('week', document.querySelector(".quick-filter-controls button[data-period='week']"));
+        target.dataset.loaded = 'true';
+    }
 }
 
 async function loadHolidayCampaigns(autoLoadManpower = false) {
@@ -793,6 +816,10 @@ function renderSummaryPage(page) {
 }
 
 function showUserHistoryOnClick(userId, fullName) {
+    const historyTab = document.getElementById('sub-history');
+    if (historyTab) historyTab.dataset.loaded = 'true';
+    showSubTab('sub-history');
+
     currentFilteredUserId = userId;
     document.getElementById('history-header').innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i> ประวัติ: <span style="color:var(--primary)">${fullName}</span>`;
     const selectedYear = document.getElementById("report-year-select").value || new Date().getFullYear();
