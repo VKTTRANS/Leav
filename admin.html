@@ -1,496 +1,72 @@
 <!DOCTYPE html>
-<html>
+<html lang="th">
 <head>
     <meta charset="utf-8">
-    <title>VKT & TRANSPORT - Admin Panel</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <meta http-equiv="refresh" content="0; url=https://vkttrans.github.io/Nexus/">
+    <title>ย้ายระบบไปที่ VKT Nexus</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        try {
+            localStorage.removeItem('sessionToken');
+            localStorage.removeItem('userRole');
+            sessionStorage.clear();
+        } catch (e) {}
+        window.location.replace("https://vkttrans.github.io/Nexus/");
+    </script>
     <style>
-      .tab-nav { display: flex; gap: 10px; margin-bottom: 25px; overflow-x: auto; padding-bottom: 5px; }
-      .tab-button { background: rgba(30, 41, 59, 0.5); color: var(--text-muted); border: 1px solid var(--glass-border); padding: 12px 24px; border-radius: 50px; cursor: pointer; font-size: 1rem; transition: all 0.3s ease; white-space: nowrap; }
-      .tab-button:hover { background: rgba(255,255,255,0.05); color: white; }
-      .tab-button.active { background: linear-gradient(90deg, var(--primary), var(--primary-dark)); color: white; border-color: transparent; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); transform: translateY(-2px); }
-      .tab-content { display: none; } .tab-content.active { display: block; animation: slideUp 0.4s ease; }
-      .sub-tab-nav { display: flex; gap: 8px; margin-bottom: 22px; overflow-x: auto; padding: 6px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--glass-border); border-radius: 14px; }
-      .sub-tab-button { background: transparent; color: var(--text-muted); border: 1px solid transparent; padding: 9px 18px; border-radius: 10px; cursor: pointer; font-size: 0.92rem; transition: all 0.2s ease; white-space: nowrap; }
-      .sub-tab-button:hover { background: rgba(255,255,255,0.06); color: white; }
-      .sub-tab-button.active { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); font-weight: 600; }
-      .sub-tab-content { display: none; } .sub-tab-content.active { display: block; animation: slideUp 0.3s ease; }
-      @keyframes slideUp { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
-      .page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 15px; }
-      .page-header h2 { margin: 0; font-size: 1.3rem; color: var(--primary); }
-      .table-responsive-wrapper { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 16px; overflow-x: auto; box-shadow: var(--glass-shadow); }
-      table { width: 100%; border-collapse: collapse; color: var(--text-main); }
-      th { background: rgba(16, 185, 129, 0.1); padding: 15px; text-align: left; font-weight: 600; color: var(--primary); border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
-      td { padding: 14px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle; }
-      tbody tr:nth-child(even) { background-color: rgba(255, 255, 255, 0.03); } tbody tr:hover { background-color: rgba(16, 185, 129, 0.15) !important; transition: background 0.2s ease; }
-      .clickable-row { cursor: pointer; }
-      .truncate-cell { max-width: 250px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #cbd5e1; }
-      .date-col { font-family: monospace; color: var(--text-muted); font-size: 0.95em; }
-      table a { text-decoration: none; color: inherit; cursor: pointer; transition: 0.2s; } table a:hover { color: var(--primary); text-shadow: 0 0 5px rgba(16, 185, 129, 0.5); }
-      button { cursor: pointer; border: none; font-family: 'Prompt', sans-serif; border-radius: 8px; padding: 8px 16px; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-      button:active { transform: scale(0.96); }
-      .approve-btn { background: var(--primary); color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2); } .approve-btn:hover { background: var(--primary-dark); }
-      .reject-btn, .delete-btn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); } .reject-btn:hover, .delete-btn:hover { background: var(--danger); color: white; }
-      .edit-btn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); } .edit-btn:hover { background: #f59e0b; color: black; }
-      .action-buttons { margin-top: 20px; display: flex; gap: 10px; }
-      .controls { background: var(--glass-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border); margin-bottom: 20px; }
-      .quick-filter-controls { display: flex; flex-wrap: wrap; gap: 8px; } .quick-filter-controls button { background: rgba(255,255,255,0.05); color: var(--text-muted); border-radius: 50px; padding: 6px 14px; font-size: 0.9rem; } .quick-filter-controls button.active { background: var(--primary); color: white; }
-      .custom-range-wrapper { display: none; margin-top: 15px; align-items: center; gap: 10px; flex-wrap: wrap; }
-      .pagination-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; flex-wrap: wrap; gap: 15px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; }
-      .holiday-modal-content { max-width: 1100px !important; height: 85vh; display: flex; flex-direction: column; } .holiday-modal-body { flex: 1; overflow-y: auto; }
-      .detail-row { display: flex; border-bottom: 1px solid rgba(255,255,255,0.05); padding: 12px 0; } .detail-label { width: 130px; color: var(--text-muted); font-weight: 500; flex-shrink: 0; } .detail-value { flex: 1; color: white; word-break: break-word; }
-      .year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; } .year-card { background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: 0.3s; } .year-card:hover { border-color: var(--primary); background: rgba(16, 185, 129, 0.05); transform: translateY(-5px); } .year-card h3 { margin: 0; color: var(--primary); font-size: 1.5rem; }
-      .status-bar { padding: 8px 15px; border-radius: 50px; font-size: 0.9rem; display: none; } .status-bar.success { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #059669; } .status-bar.error { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #7f1d1d; }
-      .mp-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 18px; }
-      .mp-stat-card { background: rgba(15, 23, 42, 0.75); border: 1px solid var(--glass-border); border-radius: 12px; padding: 14px 16px; }
-      .mp-stat-card .mp-val { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
-      .mp-stat-card .mp-lbl { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
-      .badge-mp { display: inline-block; padding: 4px 10px; border-radius: 50px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
-      .badge-ready { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
-      .badge-notready { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
-      .badge-leave { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
-      .badge-missing { background: rgba(239, 68, 68, 0.25); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.65); }
-      .badge-noresp { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #020617;
+            color: #f1f5f9;
+            font-family: 'Prompt', sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        .card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 20px;
+            padding: 36px 28px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+        .spinner {
+            width: 38px;
+            height: 38px;
+            border: 3px solid rgba(16, 185, 129, 0.2);
+            border-top-color: #10b981;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        h2 { color: #10b981; margin: 0 0 10px; font-size: 22px; }
+        p { color: #94a3b8; font-size: 14px; line-height: 1.6; margin: 0 0 24px; }
+        .btn {
+            display: inline-block;
+            background: linear-gradient(90deg, #10b981, #059669);
+            color: #fff;
+            text-decoration: none;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.35);
+        }
     </style>
 </head>
 <body>
-
-    <div class="speed-bg"><div class="streak"></div><div class="streak"></div><div class="streak blue"></div><div class="streak"></div><div class="streak"></div><div class="streak blue"></div></div>
-
-    <div class="container" style="display: none; max-width: 1400px;">
-      <div class="header">
-        <h1><i class="fa-solid fa-bolt"></i> VKT Admin Panel</h1>
-        <a href="javascript:handleLogout()" id="logout-btn" class="logout-btn"><i class="fa-solid fa-power-off"></i> ออกจากระบบ</a>
-      </div>
-
-      <div class="tab-nav">
-          <button class="tab-button active" data-tab="pending"><i class="fa-regular fa-clock"></i> รออนุมัติ</button>
-          <button class="tab-button" data-tab="reports"><i class="fa-solid fa-chart-pie"></i> รายงาน</button>
-          <button class="tab-button" data-tab="users"><i class="fa-solid fa-users"></i> ผู้ใช้งาน</button>
-          <button class="tab-button" data-tab="settings"><i class="fa-solid fa-gear"></i> ตั้งค่า</button>
-      </div>
-
-      <div id="pending" class="tab-content active" data-loaded="false">
-          <div class="page-header">
-            <h2><i class="fa-solid fa-hourglass-half"></i> รายการรออนุมัติ</h2>
-            <div class="action-buttons" style="margin-top:0;">
-               <span id="status-bar" class="status-bar"></span>
-               <button class="approve-btn" id="approve-btn"><i class="fa-solid fa-check"></i> อนุมัติ</button>
-               <button class="reject-btn" id="reject-btn"><i class="fa-solid fa-xmark"></i> ปฏิเสธ</button>
-            </div>
-          </div>
-          <div class="table-responsive-wrapper">
-              <table class="responsive-table" id="pending-requests-table">
-                  <colgroup><col style="width: 50px;"><col style="width: 100px;"><col><col style="width: 150px;"><col style="width: 130px;"><col style="width: 130px;"><col style="width: 80px;"><col style="width: 250px;"></colgroup>
-                  <thead><tr><th><input type="checkbox" id="select-all" style="width: 18px; height: 18px;"></th><th>ID</th><th>ชื่อ-สกุล</th><th>ประเภท</th><th>เริ่ม</th><th>สิ้นสุด</th><th>วัน</th><th>เหตุผล</th></tr></thead>
-                  <tbody id="pending-requests-tbody"></tbody>
-              </table>
-          </div>
-      </div>
-
-      <div id="reports" class="tab-content">
-          <div class="sub-tab-nav">
-              <button class="sub-tab-button active" data-subtab="sub-manpower"><i class="fa-solid fa-people-group"></i> Manpower เทศกาล</button>
-              <button class="sub-tab-button" data-subtab="sub-summary"><i class="fa-solid fa-file-invoice"></i> สรุปยอดการลารายปี</button>
-              <button class="sub-tab-button" data-subtab="sub-history"><i class="fa-solid fa-clock-rotate-left"></i> ประวัติการลา</button>
-              <button class="sub-tab-button" data-subtab="sub-export"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel</button>
-          </div>
-
-          <div id="sub-manpower" class="sub-tab-content active">
-              <div class="page-header">
-                  <h2><i class="fa-solid fa-people-group"></i> สรุป Manpower ช่วงวันหยุดยาว / เทศกาล</h2>
-                  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                      <select id="manpower-campaign-select" style="width:220px;"></select>
-                      <select id="manpower-location-filter" style="width:210px;">
-                          <option value="ALL">ทุกลาน</option>
-                      </select>
-                      <select id="manpower-group-filter" style="width:205px;">
-                          <option value="ALL">แสดงทุกกลุ่ม</option>
-                          <option value="ready_work">พร้อมรับงาน</option>
-                          <option value="not_ready">ไม่พร้อมรับงาน</option>
-                          <option value="extra_leave">ลาเพิ่ม (ก่อน/หลัง)</option>
-                          <option value="missing_leave">แจ้งลาแต่ยังไม่ลงใบลา</option>
-                          <option value="no_response">ยังไม่ตอบแผน</option>
-                      </select>
-                      <input type="text" id="manpower-search-input" placeholder="ค้นหาชื่อ, รหัส..." style="width:165px;">
-                      <button class="approve-btn" id="load-manpower-btn" style="height:42px;"><i class="fa-solid fa-rotate"></i> โหลดสรุป</button>
-                  </div>
-              </div>
-
-              <div class="mp-stats-grid">
-                  <div class="mp-stat-card" style="border-color:rgba(16,185,129,0.4);">
-                      <div class="mp-val" id="mp-stat-ready" style="color:#6ee7b7;">0</div>
-                      <div class="mp-lbl">พร้อมรับงาน</div>
-                  </div>
-                  <div class="mp-stat-card" style="border-color:rgba(148,163,184,0.35);">
-                      <div class="mp-val" id="mp-stat-notready" style="color:#cbd5e1;">0</div>
-                      <div class="mp-lbl">ไม่พร้อมรับงาน</div>
-                  </div>
-                  <div class="mp-stat-card" style="border-color:rgba(245,158,11,0.4);">
-                      <div class="mp-val" id="mp-stat-leave" style="color:#fcd34d;">0</div>
-                      <div class="mp-lbl">ลาเพิ่ม (ก่อน/หลัง)</div>
-                  </div>
-                  <div class="mp-stat-card" style="border-color:rgba(239,68,68,0.65); background:rgba(239,68,68,0.08);">
-                      <div class="mp-val" id="mp-stat-missing" style="color:#f87171;">0</div>
-                      <div class="mp-lbl" style="color:#fecaca;">แจ้งลา (ยังไม่ลงใบลา)</div>
-                  </div>
-                  <div class="mp-stat-card" style="border-color:rgba(239,68,68,0.35);">
-                      <div class="mp-val" id="mp-stat-noresp" style="color:#fca5a5;">0</div>
-                      <div class="mp-lbl">ยังไม่ตอบแผน</div>
-                  </div>
-              </div>
-
-              <div class="table-responsive-wrapper">
-                  <table id="manpower-table">
-                      <thead>
-                          <tr>
-                              <th style="width:95px;">รหัส</th>
-                              <th>ชื่อ-สกุล</th>
-                              <th>ลาน / สถานที่</th>
-                              <th>สถานะ / แผนเทศกาล</th>
-                              <th>แยกประเภทการลา</th>
-                              <th style="width:90px;">รวมวันลา</th>
-                              <th>รายละเอียดช่วงวันลา / หมายเหตุ</th>
-                          </tr>
-                      </thead>
-                      <tbody id="manpower-tbody">
-                          <tr><td colspan="7" style="text-align:center; padding:25px; color:#94a3b8;">เลือกเทศกาลแล้วกดโหลดสรุป</td></tr>
-                      </tbody>
-                  </table>
-              </div>
-          </div>
-
-          <div id="sub-summary" class="sub-tab-content">
-              <div class="page-header">
-                  <h2><i class="fa-solid fa-file-invoice"></i> สรุปยอดการลา</h2>
-                  <div style="display:flex; gap:10px;"><select id="report-year-select"></select><input type="text" id="summary-search-input" placeholder="ค้นหาชื่อ..." style="width:200px;"></div>
-              </div>
-              <div class="table-responsive-wrapper">
-                  <table id="summary-table" class="responsive-table">
-                      <thead><tr><th>ชื่อ-สกุล</th><th class="text-center">พักร้อน</th><th class="text-center">กิจ(ไม่หัก)</th><th class="text-center">กิจ(หัก)</th><th class="text-center">ป่วย(ไม่มีใบ)</th><th class="text-center">ป่วย(มีใบ)</th><th class="text-center">ลาบวช</th><th class="text-center">ช่วยภรรยาฯ</th><th class="text-center">ลาคลอด</th></tr></thead>
-                      <tbody id="summary-tbody"></tbody>
-                  </table>
-              </div>
-              <div class="pagination-controls">
-                <div class="page-size-selector"><select id="summary-page-size"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select><span style="color:var(--text-muted); font-size:0.9em; margin-left:10px;">รายการ/หน้า</span></div>
-                <div class="page-nav"><span id="summary-page-info" style="margin-right:10px; color:var(--text-muted);"></span><button id="summary-prev-btn"><i class="fa-solid fa-chevron-left"></i></button><button id="summary-next-btn"><i class="fa-solid fa-chevron-right"></i></button></div>
-              </div>
-          </div>
-
-          <div id="sub-history" class="sub-tab-content">
-              <h2 id="history-header" style="margin-top:0; color:var(--primary); font-size:1.3rem;"><i class="fa-solid fa-clock-rotate-left"></i> ประวัติการลา</h2>
-              <div class="controls">
-                <div class="quick-filter-controls">
-                  <button id="qf-today" data-period="today">วันนี้</button><button id="qf-week" data-period="week">สัปดาห์นี้</button><button id="qf-month" data-period="month">เดือนนี้</button><button id="qf-year" data-period="year">ปีนี้</button><button id="qf-custom" data-period="custom">กำหนดเอง...</button>
-                </div>
-                <div id="custom-range-controls" class="custom-range-wrapper"><span style="color:var(--text-muted);">ตั้งแต่</span><input type="date" id="search-start"><span style="color:var(--text-muted);">ถึง</span><input type="date" id="search-end"><button class="approve-btn" id="custom-search-btn">ค้นหา</button></div>
-              </div>
-
-              <div class="table-responsive-wrapper">
-                  <table class="responsive-table" id="history-table">
-                      <thead><tr><th style="width: 100px;">ID</th><th>ชื่อ-สกุล</th><th>ประเภท</th> <th style="width: 140px;">เริ่ม</th><th style="width: 140px;">สิ้นสุด</th><th style="min-width: 250px;">สาเหตุการลา</th> </tr></thead>
-                      <tbody id="history-tbody"></tbody>
-                  </table>
-              </div>
-              <div class="pagination-controls">
-                 <div class="page-size-selector"><select id="results-per-page"><option value="20">20</option><option value="30">30</option><option value="50">50</option></select></div>
-                 <div class="page-nav"><span id="page-info" style="margin-right:10px; color:var(--text-muted);"></span><button id="prev-btn"><i class="fa-solid fa-chevron-left"></i></button><button id="next-btn"><i class="fa-solid fa-chevron-right"></i></button></div>
-              </div>
-          </div>
-
-          <div id="sub-export" class="sub-tab-content">
-              <div class="page-header" style="margin-bottom: 10px;"><h2><i class="fa-solid fa-file-excel"></i> ส่งออกรายงานมาทำงาน/ลาหยุด (Excel)</h2></div>
-              <div class="controls" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
-                  <div><label style="display:block; color:var(--text-muted); margin-bottom:5px; font-size: 0.9em;">ตั้งแต่วันที่</label><input type="date" id="export-start-date"></div>
-                  <div><label style="display:block; color:var(--text-muted); margin-bottom:5px; font-size: 0.9em;">ถึงวันที่</label><input type="date" id="export-end-date"></div>
-                  <div><button class="approve-btn" id="export-excel-btn" style="height: 42px;"><i class="fa-solid fa-download"></i> โหลดรายงาน</button></div>
-                  <div style="width: 100%; color: var(--text-muted); font-size: 0.85em; margin-top: 5px;">* เลือกช่วงเวลาได้อิสระ ระบบจะแจกแจงข้อมูลแบบรายวัน</div>
-              </div>
-          </div>
-      </div>
-
-      <div id="users" class="tab-content">
-          <div class="page-header">
-            <h2><i class="fa-solid fa-users-gear"></i> จัดการผู้ใช้งาน</h2>
-            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                <select id="user-status-filter" style="width:190px;">
-                    <option value="Active" selected>เฉพาะพนักงานปัจจุบัน</option>
-                    <option value="Disabled">ลาออก/รหัสเก่า (Disabled)</option>
-                    <option value="ALL">แสดงทั้งหมด</option>
-                </select>
-                <input type="text" id="user-search-input" placeholder="ค้นหา: ชื่อ, รหัส..." style="width:220px;">
-                <button id="sync-btn" class="edit-btn" style="background: rgba(59, 130, 246, 0.2); color: #93c5fd; border-color: rgba(59, 130, 246, 0.4);"><i class="fas fa-sync"></i> Sync HR</button>
-                <button class="approve-btn" id="add-user-btn"><i class="fa-solid fa-plus"></i> เพิ่มผู้ใช้</button>
-            </div>
-          </div>
-          <div class="table-responsive-wrapper">
-            <table class="responsive-table" id="users-table">
-                <thead><tr><th>UserID</th><th>ชื่อ-สกุล (ชื่อเล่น)</th><th>Username</th><th>เพศ</th><th>พักร้อน</th><th>กิจ(หัก)</th><th>Admin</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
-                <tbody id="users-tbody"></tbody>
-            </table>
-          </div>
-          <div class="pagination-controls">
-              <div class="page-size-selector"><select id="users-page-size"><option value="30">30</option><option value="50">50</option><option value="all">ทั้งหมด</option></select></div>
-              <div class="page-nav"><span id="users-page-info" style="margin-right:10px; color:var(--text-muted);"></span><button id="users-prev-btn"><i class="fa-solid fa-chevron-left"></i></button><button id="users-next-btn"><i class="fa-solid fa-chevron-right"></i></button></div>
-          </div>
-      </div>
-
-      <div id="settings" class="tab-content">
-          <div class="controls" style="background: rgba(16, 185, 129, 0.06); border-color: rgba(16, 185, 129, 0.35);">
-             <h3 style="color:#6ee7b7; margin-top:0;"><i class="fa-solid fa-calendar-plus"></i> กำหนดช่วงวันหยุดยาว / เทศกาล (Popup หน้า User)</h3>
-             <p style="color: var(--text-muted); font-size: 0.9em; margin-top:0;">กำหนดวันหยุดยาวของแต่ละเทศกาล ระบบจะแสดง Popup หน้า User ล่วงหน้า 30 วันจนถึงวันสิ้นสุดเทศกาล (ไม่กระทบวันลาปกติ)</p>
-             <input type="hidden" id="camp-id-edit">
-             <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:15px;">
-                <div style="flex:2; min-width:200px;">
-                    <label style="display:block; color:var(--text-muted); font-size:0.85em; margin-bottom:5px;">ชื่อเทศกาล</label>
-                    <input type="text" id="camp-name" placeholder="เช่น ปีใหม่ 2570, สงกรานต์ 2570">
-                </div>
-                <div style="flex:1; min-width:160px;">
-                    <label style="display:block; color:var(--text-muted); font-size:0.85em; margin-bottom:5px;">วันเริ่มวันหยุดยาว</label>
-                    <input type="date" id="camp-start">
-                </div>
-                <div style="flex:1; min-width:160px;">
-                    <label style="display:block; color:var(--text-muted); font-size:0.85em; margin-bottom:5px;">วันสิ้นสุดวันหยุดยาว</label>
-                    <input type="date" id="camp-end">
-                </div>
-                <div style="display:flex; align-items:center; gap:8px; padding-bottom:10px;">
-                    <input type="checkbox" id="camp-active" checked style="width:18px; height:18px;">
-                    <label for="camp-active" style="margin:0; cursor:pointer; color:#e2e8f0; font-size:0.9em;">เปิดแสดง Popup</label>
-                </div>
-                <div style="display:flex; gap:8px;">
-                    <button class="approve-btn" id="btn-save-campaign" style="height:44px;"><i class="fa-solid fa-check"></i> ยืนยันเทศกาล</button>
-                    <button id="btn-cancel-campaign" style="display:none; height:44px; background:rgba(255,255,255,0.1); color:white;">ยกเลิก</button>
-                </div>
-             </div>
-             <div class="table-responsive-wrapper">
-                <table id="holiday-campaigns-table">
-                    <thead>
-                        <tr>
-                            <th>ชื่อเทศกาล</th>
-                            <th>ช่วงวันหยุดยาว</th>
-                            <th>สถานะ Popup</th>
-                            <th style="width:210px; text-align:center;">จัดการ</th>
-                        </tr>
-                    </thead>
-                    <tbody id="holiday-campaigns-tbody">
-                        <tr><td colspan="4" style="text-align:center; padding:20px; color:#94a3b8;">กำลังโหลด...</td></tr>
-                    </tbody>
-                </table>
-             </div>
-          </div>
-
-          <div class="controls" style="background: rgba(59, 130, 246, 0.05); border-color: rgba(59, 130, 246, 0.3);">
-             <h3 style="color:#93c5fd; margin-top:0;"><i class="fa-solid fa-calendar-week"></i> ตั้งค่าเสาร์หยุดตั้งต้น (สำหรับเสาร์เว้นเสาร์)</h3>
-             <p style="color: var(--text-muted); font-size: 0.9em;">กำหนดวันเสาร์หยุดครั้งแรกของปี เพื่อให้ระบบคำนวณวันหยุดเสาร์เว้นเสาร์ถัดไปอัตโนมัติ</p>
-             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <input type="date" id="base-saturday-input" style="max-width:250px;">
-                <button class="approve-btn" id="save-base-saturday-btn">บันทึก</button>
-             </div>
-          </div>
-          <div class="controls">
-             <h3 style="color:var(--primary); margin-top:0;"><i class="fa-solid fa-calendar-day"></i> จัดการวันหยุดประจำปี</h3>
-             <p style="color: var(--text-muted);">เลือกปีเพื่อเพิ่มหรือแก้ไขวันหยุด:</p>
-             <div id="year-grid" class="year-grid">
-                <div class="year-card" style="border: 2px dashed var(--glass-border); display:flex; align-items:center; justify-content:center;" onclick="openHolidayModal(new Date().getFullYear());"><span style="font-size:2em; color:var(--text-muted);">+</span></div>
-             </div>
-          </div>
-          <div class="controls" style="border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05);">
-              <h3 style="color:var(--danger); margin-top:0;"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</h3>
-              <p style="color:#fca5a5;">การรีเซ็ตระบบจะย้ายข้อมูลการลาทั้งหมดของปีที่เลือกไปเก็บถาวร</p>
-              <div style="margin-bottom: 15px; display:flex; align-items:center; gap:10px;"><label for="reset-year-select" style="font-weight:bold;">เลือกปี:</label><select id="reset-year-select" style="width:auto;"></select></div>
-              <button class="reject-btn" id="reset-btn" style="background:var(--danger); color:white;">ยืนยันการรีเซ็ตข้อมูล</button>
-          </div>
-      </div>
+    <div class="card">
+        <div class="spinner"></div>
+        <h2>ย้ายเข้าสู่ระบบ VKT Nexus</h2>
+        <p>ระบบลางานได้รวมเข้ากับ <b>VKT Nexus (Driver Portal)</b> เรียบร้อยแล้ว<br>กำลังพาท่านไปยังหน้าระบบใหม่...</p>
+        <a href="https://vkttrans.github.io/Nexus/" class="btn">เข้าสู่ VKT Nexus คลิกที่นี่</a>
     </div>
-
-    <div id="user-modal" class="modal">
-        <div class="modal-content" style="max-width: 700px;">
-            <div class="modal-header">
-                <h2 id="modal-title"></h2>
-                <span class="close-btn">×</span>
-            </div>
-
-            <div class="modal-body" style="max-height: 65vh; overflow-y: auto; overflow-x: hidden; padding-right: 15px;">
-                <input type="hidden" id="user-id-edit">
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 15px;">
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label>ชื่อ-สกุล:</label>
-                        <input type="text" id="user-fullName">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label>ชื่อเล่น:</label>
-                        <input type="text" id="user-nickname">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label>Username (รหัสพนักงาน):</label>
-                        <input type="text" id="user-username">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label>Password:</label>
-                        <input type="password" id="user-password" placeholder="(เว้นว่างถ้าไม่เปลี่ยน)">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label>โควต้าพักร้อน:</label>
-                        <input type="number" id="user-vacationQuota" min="0">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label>โควต้าลากิจ(หัก):</label>
-                        <input type="number" id="user-personalLeaveDeductQuota" min="0">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label>เพศ:</label>
-                        <select id="user-gender">
-                            <option value="ชาย">ชาย</option>
-                            <option value="หญิง">หญิง</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="display:flex; align-items:center; gap:10px; margin-bottom: 0; padding-top: 35px;">
-                        <input type="checkbox" id="user-isAdmin" style="width:auto;">
-                        <label for="user-isAdmin" style="margin:0; cursor:pointer;">ให้สิทธิ์ Admin</label>
-                    </div>
-                </div>
-
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
-                    <div class="switch-container" style="margin-bottom: 0;">
-                        <span class="switch-label">ทำงานเสาร์เว้นเสาร์</span>
-                        <label class="switch"><input type="checkbox" id="user-isAltSat"><span class="slider"></span></label>
-                    </div>
-                    <div class="switch-container" style="margin-bottom: 0;">
-                        <span class="switch-label">ให้สิทธิ์สลับวันหยุด</span>
-                        <label class="switch"><input type="checkbox" id="user-canSwapHoliday"><span class="slider"></span></label>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button id="modal-cancel-btn" style="background:rgba(255,255,255,0.1); color:white;">ยกเลิก</button>
-                <button class="approve-btn" id="modal-save-btn">บันทึก</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="history-detail-modal" class="modal">
-        <div class="modal-content" style="max-width: 600px;">
-            <div class="modal-header">
-                <h2><i class="fa-solid fa-file-lines"></i> รายละเอียดใบลา</h2>
-                <span class="close-btn" onclick="closeHistoryModal()">×</span>
-            </div>
-            <div class="modal-body" style="max-height: 70vh; overflow-y: auto; padding-right: 10px;">
-                <div class="detail-row">
-                    <div class="detail-label">รหัสอ้างอิง:</div>
-                    <div class="detail-value" id="hd-id" style="font-family: monospace; color: #93c5fd;"></div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">ชื่อ-สกุล:</div>
-                    <div class="detail-value" id="hd-name" style="font-weight: 600;"></div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">ประเภทการลา:</div>
-                    <div class="detail-value" id="hd-type"></div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">ช่วงเวลา:</div>
-                    <div class="detail-value" id="hd-date-range"></div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">สถานที่:</div>
-                    <div class="detail-value" id="hd-location"></div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">จำนวนวันจริง:</div>
-                    <div class="detail-value" id="hd-actual-days" style="font-weight: bold; color: #10b981;"></div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">วันที่ทำรายการ/หัก:</div>
-                    <div class="detail-value" id="hd-deduct-dates" style="font-size: 0.9em; color: #cbd5e1;"></div>
-                </div>
-
-                <div id="hd-holiday-zone" style="display: none; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); padding: 12px; border-radius: 10px; margin: 12px 0;">
-                    <div style="display: flex; justify-content: space-between; color: #fca5a5; font-weight: 600; margin-bottom: 5px;">
-                        <span>วันหยุดคั่นระหว่างลา:</span>
-                        <span id="hd-total-holidays"></span>
-                    </div>
-                    <div style="font-size: 0.85em; color: #fca5a5;">
-                        <span>รายการวันหยุด: </span>
-                        <span id="hd-holiday-found"></span>
-                    </div>
-                </div>
-
-                <div class="detail-row">
-                    <div class="detail-label">ยื่นเมื่อ:</div>
-                    <div class="detail-value" id="hd-timestamp" style="font-size: 0.9em; color: #94a3b8;"></div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">สถานะ:</div>
-                    <div class="detail-value" id="hd-status" style="font-weight: bold;"></div>
-                </div>
-                <div style="margin-top: 15px;">
-                    <div style="color: var(--text-muted); font-weight: 500; margin-bottom: 8px;">เหตุผล / รายละเอียด:</div>
-                    <div id="hd-reason" style="background: rgba(0, 0, 0, 0.25); padding: 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); white-space: pre-wrap; color: #e2e8f0;"></div>
-                </div>
-
-                <div id="hd-action-zone" style="display: none; margin-top: 20px; padding-top: 15px; border-top: 1px dashed rgba(239, 68, 68, 0.3); text-align: right;">
-                    <button id="hd-admin-cancel-btn" class="reject-btn" style="background: #ef4444; color: white; width: 100%; padding: 10px;">
-                        <i class="fa-solid fa-ban"></i> ยกเลิกใบลานี้ (คืนโควต้าให้พนักงาน)
-                    </button>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button onclick="closeHistoryModal()" style="background: rgba(255,255,255,0.1); color: white;">ปิดหน้าต่าง</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="holiday-manager-modal" class="modal">
-        <div class="modal-content holiday-modal-content" style="max-width: 750px !important; height: auto; max-height: 85vh;">
-            <div class="modal-header">
-                <h2 id="holiday-modal-title"><i class="fa-solid fa-calendar-day"></i> จัดการวันหยุดประจำปี</h2>
-                <span class="close-btn" onclick="closeHolidayModal()">×</span>
-            </div>
-            <div class="modal-body holiday-modal-body" style="padding-right: 10px;">
-                <input type="hidden" id="edit-original-name">
-                <input type="hidden" id="edit-original-date">
-
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 20px; background: rgba(255,255,255,0.03); padding: 15px; border-radius: 12px; border: 1px solid var(--glass-border);">
-                    <div style="flex: 1; min-width: 160px;">
-                        <label style="display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 5px;">วันที่หยุด</label>
-                        <input type="date" id="h-date" style="margin: 0;">
-                    </div>
-                    <div style="flex: 2; min-width: 200px;">
-                        <label style="display: block; font-size: 0.85em; color: var(--text-muted); margin-bottom: 5px;">ชื่อวันหยุด</label>
-                        <input type="text" id="h-name" placeholder="เช่น วันสงกรานต์" style="margin: 0;">
-                    </div>
-                    <div style="display: flex; gap: 8px;">
-                        <button id="btn-save-holiday" class="approve-btn" style="height: 42px;">เพิ่ม</button>
-                        <button id="btn-cancel-edit" style="display: none; height: 42px; background: rgba(255,255,255,0.1); color: white;">ยกเลิก</button>
-                    </div>
-                </div>
-
-                <div class="table-responsive-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="width: 150px;">วันที่</th>
-                                <th>ชื่อวันหยุด</th>
-                                <th style="width: 140px; text-align: center;">จัดการ</th>
-                            </tr>
-                        </thead>
-                        <tbody id="holiday-modal-tbody"></tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button onclick="closeHolidayModal()" style="background: rgba(255,255,255,0.1); color: white;">ปิด</button>
-            </div>
-        </div>
-    </div>
-
-    <script src="api.js"></script>
-    <script src="admin.js"></script>
 </body>
 </html>

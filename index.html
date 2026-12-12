@@ -1,283 +1,72 @@
 <!DOCTYPE html>
-<html>
+<html lang="th">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VKT & TRANSPORT - Leave System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <meta http-equiv="refresh" content="0; url=https://vkttrans.github.io/Nexus/">
+    <title>ย้ายระบบไปที่ VKT Nexus</title>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        try {
+            localStorage.removeItem('sessionToken');
+            localStorage.removeItem('userRole');
+            sessionStorage.clear();
+        } catch (e) {}
+        window.location.replace("https://vkttrans.github.io/Nexus/");
+    </script>
     <style>
-        #history-table th,
-        #history-table td {
-            padding: 8px 5px;
-            font-size: 0.8rem;
-            white-space: nowrap;
-        }
-
-        #history-table td[data-label="ประเภท"] {
-            font-size: 0.85rem;
-            white-space: normal;
-            min-width: 80px;
-        }
-
-        .reason-truncate {
-            max-width: 120px;
-            display: inline-block;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            vertical-align: middle;
-        }
-
-        .action-column {
-            gap: 4px;
-        }
-
-        .btn-action {
-            padding: 5px 8px;
-            font-size: 0.8rem;
-        }
-
-        .status-pill {
-            font-size: 0.65rem;
-            padding: 2px 6px;
-        }
-
-        #swap-info-container {
-            display: none;
-            margin-top: 15px;
-            padding: 15px;
-            background: rgba(59, 130, 246, 0.1);
-            border: 1px dashed rgba(59, 130, 246, 0.4);
-            border-radius: 12px;
-        }
-
-        .danger-input {
-            width: 100% !important;
-            background: rgba(0, 0, 0, 0.3) !important;
-            border: 1px solid #ef4444 !important;
-            color: white !important;
-            padding: 12px 15px !important;
-            border-radius: 8px !important;
-            margin-top: 8px !important;
-            font-family: 'Prompt', sans-serif !important;
-        }
-
-        .danger-input:focus {
-            border-color: #fca5a5 !important;
-            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
-        }
-
-        #holiday-campaign-banner {
-            display: none;
-            background: rgba(16, 185, 129, 0.12);
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            border-radius: 14px;
-            padding: 12px 16px;
-            margin-bottom: 22px;
-            justify-content: space-between;
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        #change-holiday-plan-btn {
-            background: rgba(253, 224, 71, 0.15);
-            color: #fde047;
-            border: 1px solid rgba(253, 224, 71, 0.45);
-            padding: 7px 14px;
-            border-radius: 50px;
+            justify-content: center;
+            background: #020617;
+            color: #f1f5f9;
             font-family: 'Prompt', sans-serif;
-            font-size: 0.85em;
-            cursor: pointer;
-            transition: 0.2s;
+            text-align: center;
+            padding: 20px;
         }
-
-        #change-holiday-plan-btn:hover {
-            background: rgba(253, 224, 71, 0.28);
+        .card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 20px;
+            padding: 36px 28px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+        }
+        .spinner {
+            width: 38px;
+            height: 38px;
+            border: 3px solid rgba(16, 185, 129, 0.2);
+            border-top-color: #10b981;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        h2 { color: #10b981; margin: 0 0 10px; font-size: 22px; }
+        p { color: #94a3b8; font-size: 14px; line-height: 1.6; margin: 0 0 24px; }
+        .btn {
+            display: inline-block;
+            background: linear-gradient(90deg, #10b981, #059669);
+            color: #fff;
+            text-decoration: none;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.35);
         }
     </style>
 </head>
 <body>
-
-    <div class="speed-bg">
-        <div class="streak"></div>
-        <div class="streak"></div>
-        <div class="streak"></div>
+    <div class="card">
+        <div class="spinner"></div>
+        <h2>ย้ายเข้าสู่ระบบ VKT Nexus</h2>
+        <p>ระบบลางานได้รวมเข้ากับ <b>VKT Nexus (Driver Portal)</b> เรียบร้อยแล้ว<br>กำลังพาท่านไปยังหน้าระบบใหม่...</p>
+        <a href="https://vkttrans.github.io/Nexus/" class="btn">เข้าสู่ VKT Nexus คลิกที่นี่</a>
     </div>
-
-    <div id="capture-frame">
-        <div class="pass-header">
-            <h1 class="pass-title">VKT LEAVE PASS</h1>
-            <p style="color:#666; font-size:14px; margin-top:5px;">ระบบจัดการการลา VKT & TRANSPORT</p>
-        </div>
-        <hr class="pass-divider">
-        <div id="capture-detail"></div>
-        <hr class="pass-divider">
-        <div class="pass-footer">ออกโดยระบบออนไลน์เมื่อ: <span id="capture-time"></span></div>
-    </div>
-
-    <div class="container">
-        <div class="header">
-            <div class="brand-title">
-                <h1>VKT SYSTEM</h1>
-            </div>
-            <div class="user-info">
-                <div class="user-text">
-                    <i class="fa-solid fa-circle-user"></i> สวัสดี, <strong id="user-fullname">...</strong>
-                </div>
-                <div class="user-actions">
-                    <a href="#" id="change-password-link" class="action-btn-icon" title="เปลี่ยนรหัสผ่าน">
-                        <i class="fa-solid fa-key"></i>
-                    </a>
-                    <a href="javascript:handleLogout()" id="logout-btn" class="logout-btn action-btn-icon" title="ออกจากระบบ">
-                        <i class="fa-solid fa-power-off"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <div id="holiday-campaign-banner">
-            <div id="holiday-campaign-status" style="color:#e2e8f0; font-size:0.92em; line-height:1.45;"></div>
-            <button type="button" id="change-holiday-plan-btn">
-                <i class="fa-solid fa-rotate"></i> เปลี่ยนใจ
-            </button>
-        </div>
-
-        <div class="section-title">
-            <i class="fa-solid fa-wallet"></i> ยอดวันลาคงเหลือ
-        </div>
-        <div id="balance-container" class="balance-grid"></div>
-
-        <div class="glass-panel" style="margin-top: 40px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-                <div class="section-title" style="margin:0;">
-                    <i class="fa-solid fa-paper-plane"></i> ยื่นใบลาใหม่
-                </div>
-                <button onclick="showLeaveRules(true)" style="background: rgba(253, 224, 71, 0.15); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.4); padding: 6px 14px; border-radius: 50px; font-size: 0.85em; font-family: 'Prompt'; cursor: pointer; transition: 0.3s;">
-                    <i class="fa-solid fa-book"></i> อ่านเงื่อนไขการลา
-                </button>
-            </div>
-
-            <div class="form-grid">
-                <div class="form-group">
-                    <label><i class="fa-solid fa-list-check"></i> ประเภทการลา</label>
-                    <select id="leave-type">
-                        <option value="ลาพักร้อน">ลาพักร้อน</option>
-                        <option value="ลากิจ (ไม่หักเงิน)">ลากิจ (ไม่หักเงิน)</option>
-                        <option value="ลากิจ (หักเงิน)">ลากิจ (หักเงิน)</option>
-                        <option value="ลาป่วย (ไม่มีใบรับรองแพทย์)">ลาป่วย (ไม่มีใบรับรองแพทย์)</option>
-                        <option value="ลาป่วย (มีใบรับรองแพทย์)">ลาป่วย (มีใบรับรองแพทย์)</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-regular fa-clock"></i> หน่วยการลา</label>
-                    <select id="leave-unit">
-                        <option value="เต็มวัน">เต็มวัน</option>
-                        <option value="ครึ่งวันเช้า">ครึ่งวันเช้า</option>
-                        <option value="ครึ่งวันบ่าย">ครึ่งวันบ่าย</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-regular fa-calendar"></i> วันที่เริ่ม</label>
-                    <input type="date" id="start-date">
-                </div>
-
-                <div class="form-group">
-                    <label><i class="fa-regular fa-calendar-check"></i> ถึงวันที่</label>
-                    <input type="date" id="end-date">
-                </div>
-
-                <div class="form-group full-width">
-                    <label><i class="fa-solid fa-map-location-dot"></i> สถานที่ปฏิบัติงาน <span style="color:red;">*</span></label>
-                    <select id="user-location">
-                        <option value="">-- กรุณาเลือกสถานที่ --</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="swap-info-container">
-                <div style="color:#93c5fd; font-size:0.95em; font-weight:bold; margin-bottom:5px;">
-                    <i class="fa-solid fa-code-compare"></i> ข้อมูลสิทธิ์สลับวันหยุด
-                </div>
-                <div id="swap-available-text" style="font-size: 0.9em; color: #e2e8f0; line-height: 1.5;"></div>
-
-                <div id="future-swap-wrapper" style="display:none; margin-top:12px;">
-                    <label style="font-size: 0.85em; color: #fca5a5; display: block;">
-                        <i class="fa-regular fa-calendar-plus"></i> เลือกวันที่ที่จะมาทำแทน <span style="color:red;">*</span>
-                    </label>
-                    <input type="date" id="future-swap-input" class="danger-input">
-                </div>
-            </div>
-
-            <div id="leave-summary">
-                <i class="fa-solid fa-calculator"></i> คำนวณจำนวนวัน: <span id="total-leave-days" style="font-size:1.5em; color:var(--accent);">0</span> วัน
-            </div>
-
-            <div class="form-group" style="margin-top: 15px;">
-                <label><i class="fa-solid fa-comment-dots"></i> เหตุผล/รายละเอียด</label>
-                <textarea id="reason" rows="3" placeholder="ระบุสาเหตุ..."></textarea>
-            </div>
-
-            <button id="submit-btn" class="main-btn">
-                <i class="fa-solid fa-paper-plane"></i> ยืนยันข้อมูล
-            </button>
-        </div>
-
-        <div class="section-title">
-            <i class="fa-solid fa-clock-rotate-left"></i> ประวัติคำร้องของฉัน
-        </div>
-
-        <div class="table-wrapper">
-            <table id="history-table">
-                <thead>
-                    <tr>
-                        <th>ประเภท</th>
-                        <th>เริ่ม</th>
-                        <th>สิ้นสุด</th>
-                        <th>เหตุผล</th>
-                        <th>สถานะ</th>
-                        <th>ดำเนินการ</th>
-                    </tr>
-                </thead>
-                <tbody id="history-tbody"></tbody>
-            </table>
-        </div>
-    </div>
-
-    <div id="password-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2><i class="fa-solid fa-lock"></i> เปลี่ยนรหัสผ่าน</h2>
-                <span class="close-btn" onclick="document.getElementById('password-modal').style.display='none'">×</span>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label>รหัสผ่านเดิม</label>
-                    <input type="password" id="current-password">
-                </div>
-                <div class="form-group">
-                    <label>รหัสผ่านใหม่</label>
-                    <input type="password" id="new-password">
-                </div>
-                <div class="form-group">
-                    <label>ยืนยันรหัสผ่านใหม่</label>
-                    <input type="password" id="confirm-password">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="secondary-btn" onclick="document.getElementById('password-modal').style.display='none'">ยกเลิก</button>
-                <button id="save-password-btn" class="approve-btn">บันทึก</button>
-            </div>
-        </div>
-    </div>
-
-    <script src="api.js"></script>
-    <script src="app.js"></script>
 </body>
 </html>
